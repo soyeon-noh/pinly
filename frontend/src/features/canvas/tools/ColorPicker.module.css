@@ -1,0 +1,91 @@
+/* Figma `colour-picker` (node 543:2057, 208×229) */
+.picker {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 208px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  filter: drop-shadow(0 2px 12px rgb(0 0 0 / 0.08));
+}
+
+.hexRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eyedropper {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.eyedropper:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hex {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: #fafafa;
+  color: #2d2d2d;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: -0.22px;
+  outline: none;
+}
+
+.hue,
+.saturation {
+  position: relative;
+  width: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.hue {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%);
+}
+
+/* 색상 위에 흰색(왼쪽→오른쪽 채도)과 검정(위→아래 밝기)을 겹친다 */
+.saturation {
+  height: 140px;
+  border-radius: 8px;
+  background-image: linear-gradient(180deg, transparent 0%, #000 100%), linear-gradient(90deg, #fff 0%, transparent 100%);
+}
+
+.hue:focus-visible,
+.saturation:focus-visible,
+.eyedropper:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* 흰 테두리 고리 (시안 circle 12px, 테두리 3px) */
+.knob {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 4px rgb(0 0 0 / 0.25);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}

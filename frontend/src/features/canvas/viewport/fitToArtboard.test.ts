@@ -4,7 +4,7 @@ import { fitToArtboard } from './fitToArtboard'
 describe('fitToArtboard', () => {
   it('가로로 넓은 컨테이너에서는 높이에 맞추고 가로 가운데에 둔다', () => {
     // when
-    const viewport = fitToArtboard({ width: 2000, height: 1000 }, { width: 1920, height: 1080 }, 40)
+    const viewport = fitToArtboard({ width: 2000, height: 1000 }, { width: 1920, height: 1080 }, { top: 40, bottom: 40, x: 40 })
 
     // then — 높이 920 / 1080
     expect(viewport.scale).toBeCloseTo(920 / 1080)
@@ -24,11 +24,23 @@ describe('fitToArtboard', () => {
 
   it('컨테이너보다 작은 아트보드는 키우지 않는다', () => {
     // when
-    const viewport = fitToArtboard({ width: 1400, height: 850 }, { width: 400, height: 300 })
+    const viewport = fitToArtboard(
+      { width: 1400, height: 850 },
+      { width: 400, height: 300 },
+      { top: 48, bottom: 48, x: 48 },
+    )
 
     // then
     expect(viewport.scale).toBe(1)
     expect(viewport).toMatchObject({ x: 500, y: 275 })
+  })
+
+  it('기본 여백은 시안대로 위 60, 아래 92 를 비워 하단 툴바를 가리지 않는다', () => {
+    // when — 시안의 캔버스 영역(800×832)에 700×680 원고
+    const viewport = fitToArtboard({ width: 800, height: 832 }, { width: 700, height: 680 })
+
+    // then
+    expect(viewport).toEqual({ scale: 1, x: 50, y: 60 })
   })
 
   it('컨테이너가 여백보다 작아도 배율이 0 이하로 떨어지지 않는다', () => {

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { ConflictError, NotFoundError } from '../../../shared/api'
 import { fakeClock } from '../../../test/fakeClock'
 import { createEmptyDocument } from '../model/types'
-import { createMockCanvasRepository, DEMO_CANVAS_ID } from './mockCanvasRepository'
+import { createMockCanvasRepository, DEMO_CANVAS_ID, SAMPLE_CANVAS_ID } from './mockCanvasRepository'
 
 describe('목 캔버스 저장소', () => {
   beforeEach(() => localStorage.clear())
@@ -16,6 +16,24 @@ describe('목 캔버스 저장소', () => {
     // then
     expect(canvas.document).toEqual(createEmptyDocument())
     expect(canvas.projectId).toBe('demo')
+  })
+
+  it('샘플 캔버스에는 원고 이미지가 하나 있다', async () => {
+    // when
+    const canvas = await create().getCanvas(SAMPLE_CANVAS_ID)
+
+    // then
+    expect(canvas.document.elements.map((element) => element.type)).toEqual(['image'])
+  })
+
+  it('새 캔버스는 빈 문서로 만들어지고 다시 불러올 수 있다', async () => {
+    // when
+    const created = await create().createCanvas('p1', 'Log 1')
+
+    // then
+    const loaded = await create().getCanvas(created.id)
+    expect(loaded).toMatchObject({ projectId: 'p1', name: 'Log 1' })
+    expect(loaded.document).toEqual(createEmptyDocument())
   })
 
   it('없는 캔버스는 NotFoundError', async () => {
@@ -55,5 +73,22 @@ describe('목 캔버스 저장소', () => {
     await expect(stale).rejects.toMatchObject({ currentUpdatedAt: latest })
     const current = await repository.getCanvas(DEMO_CANVAS_ID)
     expect(current.document.stage.background).toBe('#000000')
+  })
+
+  it('지운 캔버스는 불러올 수 없고, 늦게 도착한 저장도 되살리지 못한다', async () => {
+    // given
+    const repository = create()
+    const { updatedAt } = await repository.getCanvas(DEMO_CANVAS_ID)
+
+    // when
+    await repository.deleteCanvas(DEMO_CANVAS_ID)
+
+    // then
+    await expect(repository.getCanvas(DEMO_CANVAS_ID)).rejects.toBeInstanceOf(NotFoundError)
+    await expect(
+      repository.saveDocument(DEMO_CANVAS_ID, createEmptyDocument(), updatedAt),
+    ).rejects.toBeInstanceOf(NotFoundError)
+    await expect(repository.deleteCanvas(DEMO_CANVAS_ID)).resolves.toBeUndefined()
+    await expect(create().getCanvas(SAMPLE_CANVAS_ID)).resolves.toBeDefined()
   })
 })

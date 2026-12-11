@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { zoomAround, type Point, type Size, type Viewport } from '../../../shared/lib/geometry'
+import { zoomAround, type Point, type Rect, type Size, type Viewport } from '../../../shared/lib/geometry'
+import { clampToContent } from './clampToContent'
 import { fitToArtboard } from './fitToArtboard'
 import { clampScale, nextZoomStep } from './navigation'
 
@@ -10,11 +11,14 @@ interface ViewportState {
   viewport: Viewport
   containerSize: Size | null
   artboardSize: Size | null
+  /** 아트보드와 요소를 감싸는 영역. 이동 한계를 정한다 */
+  contentBounds: Rect | null
   /** 팬·줌 중. 이 동안 ContentLayer 히트 판정을 끈다 (스파이크 F-3) */
   isNavigating: boolean
 
   setContainerSize(size: Size): void
   setArtboardSize(size: Size): void
+  setContentBounds(bounds: Rect): void
   panBy(dx: number, dy: number): void
   /** anchor(컨테이너 기준 화면 좌표) 아래 지점을 고정하고 배율을 factor 배 */
   zoomAt(anchor: Point, factor: number): void
@@ -34,6 +38,7 @@ const INITIAL = {
   viewport: { x: 0, y: 0, scale: 1 },
   containerSize: null,
   artboardSize: null,
+  contentBounds: null,
   isNavigating: false,
 } satisfies Partial<ViewportState>
 
@@ -42,24 +47,37 @@ let settleTimer: ReturnType<typeof setTimeout> | undefined
 const centerOf = (size: Size | null): Point =>
   size ? { x: size.width / 2, y: size.height / 2 } : { x: 0, y: 0 }
 
+/** 그림을 잃어버릴 만큼 멀리 가지 않게 한다 (clampToContent). 크기를 모르면 그대로 */
+const constrain = (
+  { containerSize, contentBounds }: Pick<ViewportState, 'containerSize' | 'contentBounds'>,
+  viewport: Viewport,
+) => (containerSize && contentBounds ? clampToContent(viewport, containerSize, contentBounds) : viewport)
+
 /** 캔버스는 한 번에 하나만 열리므로 전역 스토어 하나를 쓰고, CanvasStage 가 마운트될 때 초기화한다 */
 export const useViewportStore = create<ViewportState>()((set, get) => ({
   ...INITIAL,
 
   setContainerSize: (containerSize) => set({ containerSize }),
   setArtboardSize: (artboardSize) => set({ artboardSize }),
+  // 요소가 바뀌어도 화면을 당기지 않는다. 한계는 다음 조작부터 적용된다
+  setContentBounds: (contentBounds) => set({ contentBounds }),
 
   panBy: (dx, dy) =>
-    set(({ viewport }) => ({ viewport: { ...viewport, x: viewport.x + dx, y: viewport.y + dy } })),
+    set((state) => ({
+      viewport: constrain(state, { ...state.viewport, x: state.viewport.x + dx, y: state.viewport.y + dy }),
+    })),
 
   zoomAt: (anchor, factor) =>
-    set(({ viewport }) => ({
-      viewport: zoomAround(viewport, anchor, clampScale(viewport.scale * factor)),
+    set((state) => ({
+      viewport: constrain(state, zoomAround(state.viewport, anchor, clampScale(state.viewport.scale * factor))),
     })),
 
   zoomTo: (scale, anchor) =>
-    set(({ viewport, containerSize }) => ({
-      viewport: zoomAround(viewport, anchor ?? centerOf(containerSize), clampScale(scale)),
+    set((state) => ({
+      viewport: constrain(
+        state,
+        zoomAround(state.viewport, anchor ?? centerOf(state.containerSize), clampScale(scale)),
+      ),
     })),
 
   stepZoom: (direction) => get().zoomTo(nextZoomStep(get().viewport.scale, direction)),

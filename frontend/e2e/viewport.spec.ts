@@ -28,19 +28,24 @@ async function canvasPoint(page: Page, rx: number, ry: number) {
 }
 
 const toolButton = (page: Page, name: string) =>
-  page.getByRole('toolbar', { name: '캔버스 도구' }).getByRole('button', { name, exact: true })
+  page.getByRole('toolbar', { name: '캔버스 툴' }).getByRole('button', { name, exact: true })
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/projects/demo/canvases/demo')
+  await page.goto('/projects/demo/canvases/sample')
   await expect(page.getByTestId('canvas-stage').locator('canvas').first()).toBeVisible()
   await page.waitForFunction(() => (window as PinlyDebugWindow).__pinly?.stage() != null)
 })
 
 test('처음 열면 아트보드 전체가 보이도록 맞춰진다', async ({ page }) => {
-  // then — 1920×1080 아트보드가 1400px 폭 컨테이너에 들어가려면 100% 보다 작아야 한다
+  // then — 1920×1080 아트보드가 920px 폭 캔버스 영역에 들어가려면 100% 보다 작아야 한다
   const v = await viewport(page)
+  const box = (await page.getByTestId('canvas-stage').boundingBox())!
   expect(v.scale).toBeLessThan(1)
-  await expect(page.getByTestId('zoom-level')).toHaveText(`${Math.round(v.scale * 100)}%`)
+  expect(v.x).toBeGreaterThanOrEqual(0)
+  expect(1920 * v.scale + v.x).toBeLessThanOrEqual(box.width)
+  // 하단 툴바 자리를 비운다
+  const toolbar = (await page.getByRole('toolbar', { name: '캔버스 툴' }).boundingBox())!
+  expect(box.y + v.y + 1080 * v.scale).toBeLessThanOrEqual(toolbar.y)
 })
 
 test('⌘/Ctrl + 휠로 줌하면 포인터 아래 stage 좌표가 1px 이내로 유지된다 (Phase 1 완료 기준)', async ({ page }) => {
@@ -104,18 +109,19 @@ test('손 툴로 드래그하면 그만큼 이동하고, 드래그 중에는 콘
 test('드래그가 캔버스 밖으로 나가도 끝까지 따라간다', async ({ page }) => {
   // given
   await toolButton(page, '손').click()
-  const start = await canvasPoint(page, 0.5, 0.5)
+  // 이동 한계에 걸리지 않을 만큼만 — 캔버스 왼쪽 끝 근처에서 시작한다
+  const start = await canvasPoint(page, 0.05, 0.5)
   const before = await viewport(page)
 
-  // when — 헤더 위(캔버스 밖)까지 끌어올렸다가 놓는다
+  // when — 왼쪽 패널 위(캔버스 밖)까지 끌고 갔다가 놓는다
   await page.mouse.move(start.x, start.y)
   await page.mouse.down()
-  await page.mouse.move(start.x, 10, { steps: 8 })
+  await page.mouse.move(10, start.y, { steps: 8 })
   await page.mouse.up()
 
   // then
   const after = await viewport(page)
-  expect(after.y - before.y).toBeCloseTo(10 - start.y)
+  expect(after.x - before.x).toBeCloseTo(10 - start.x)
 })
 
 test('Space 를 누르고 있는 동안만 손 툴이 되고, 떼면 선택 툴로 돌아온다', async ({ page }) => {
@@ -145,20 +151,20 @@ test('V·H 단축키로 툴을 바꾼다', async ({ page }) => {
   await expect(toolButton(page, '선택')).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('줌 컨트롤: 확대 단계 → 100% → 화면에 맞추기', async ({ page }) => {
+test('줌 버튼 없이 단축키로 100%·화면 맞추기·확대를 한다', async ({ page }) => {
   // given
   const fitted = await viewport(page)
-  const level = page.getByTestId('zoom-level')
+  await expect(page.getByTestId('zoom-level')).toHaveCount(0)
 
-  // when / then — 맞춘 배율(65% 안팎)의 다음 단계는 66.7%
-  await page.getByRole('button', { name: '확대' }).click()
-  await expect(level).toHaveText('67%')
+  // when / then
+  await page.keyboard.press('Shift+Digit0')
+  await expect.poll(async () => (await viewport(page)).scale).toBe(1)
 
-  await level.click()
-  await expect(level).toHaveText('100%')
+  await page.keyboard.press('Shift+Digit1')
+  await expect.poll(() => viewport(page)).toEqual(fitted)
 
-  await page.getByRole('button', { name: '화면에 맞추기' }).click()
-  expect(await viewport(page)).toEqual(fitted)
+  await page.keyboard.press('Control+Equal')
+  await expect.poll(async () => (await viewport(page)).scale).toBeGreaterThan(fitted.scale)
 })
 
 test('줌은 800% 를 넘지 않는다', async ({ page }) => {
@@ -172,12 +178,13 @@ test('줌은 800% 를 넘지 않는다', async ({ page }) => {
   await page.keyboard.up('Control')
 
   // then
-  await expect(page.getByTestId('zoom-level')).toHaveText('800%')
+  await expect.poll(async () => (await viewport(page)).scale).toBe(8)
 })
 
 test('창 크기가 바뀌어도 사용자가 정한 줌·위치를 유지한다', async ({ page }) => {
   // given
-  await page.getByTestId('zoom-level').click()
+  await page.keyboard.press('Shift+Digit0')
+  await expect.poll(async () => (await viewport(page)).scale).toBe(1)
   const before = await viewport(page)
 
   // when
@@ -186,6 +193,39 @@ test('창 크기가 바뀌어도 사용자가 정한 줌·위치를 유지한다
   // then — 캔버스 크기는 따라가지만 뷰포트는 그대로
   await expect
     .poll(async () => (await page.getByTestId('canvas-stage').boundingBox())!.width)
-    .toBe(1000)
+    .toBe(1000 - 240 * 2)
   expect(await viewport(page)).toEqual(before)
+})
+
+test('손 툴로 아무리 밀어도 그림이 화면에서 사라지지 않는다 — 가장자리가 화면 가운데에서 멈춘다', async ({ page }) => {
+  // given
+  await toolButton(page, '손').click()
+  const box = (await page.getByTestId('canvas-stage').boundingBox())!
+
+  // when — 오른쪽·아래로 크게 여러 번 민다
+  for (let i = 0; i < 4; i++) {
+    const from = await canvasPoint(page, 0.1, 0.1)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 700, from.y + 600, { steps: 5 })
+    await page.mouse.up()
+  }
+
+  // then — 그림(1920×1080)의 왼쪽 위 끝이 화면 가운데에 있다
+  const pushed = await viewport(page)
+  expect(pushed.x).toBeCloseTo(box.width / 2, 0)
+  expect(pushed.y).toBeCloseTo(box.height / 2, 0)
+
+  // when — 휠로 반대쪽 끝까지
+  const center = await canvasPoint(page, 0.5, 0.5)
+  await page.mouse.move(center.x, center.y)
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(400, 400)
+
+  // then — 오른쪽 아래 끝이 가운데
+  await expect
+    .poll(async () => {
+      const v = await viewport(page)
+      return Math.round(v.x + 1920 * v.scale)
+    })
+    .toBe(Math.round(box.width / 2))
 })

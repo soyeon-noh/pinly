@@ -1,0 +1,70 @@
+.panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 12px 16px;
+  overflow-y: auto;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* 시안이 없어 코멘트 패널의 검색창과 같은 모양을 쓴다 */
+.search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 10px;
+  color: var(--ink);
+}
+
+.searchInput::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+.message {
+  margin: 0;
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

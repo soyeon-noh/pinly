@@ -1,0 +1,14 @@
+/* Figma drop-hint (node 543:2867): 주황 바탕, 흰 글씨 10/500, 4×8 여백, 모서리 4 */
+.hint {
+  position: absolute;
+  z-index: 4;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}

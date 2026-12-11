@@ -1,27 +1,47 @@
 .toolbar {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--surface-2);
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  filter: drop-shadow(var(--floating-shadow));
+}
+
+.divider {
+  display: block;
 }
 
 .tool {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
+  flex: none;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--ink-2);
+  border-radius: 4px;
+  background: var(--icon-default) center / 100% no-repeat;
   cursor: pointer;
 }
 
 .tool:hover {
-  background: var(--surface);
-  color: var(--ink);
+  background-image: var(--icon-hover);
+}
+
+.tool:active {
+  background-image: var(--icon-pressed);
+}
+
+.tool[aria-pressed='true'] {
+  background-image: var(--icon-selected);
+}
+
+.tool:disabled {
+  background-image: var(--icon-disabled);
+  cursor: default;
 }
 
 .tool:focus-visible {
@@ -29,7 +49,75 @@
   outline-offset: 1px;
 }
 
-.tool[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--surface);
+/* 핀 아이콘은 글리프뿐이라 바탕색을 여기서 칠한다 */
+.pin {
+  background-size: 20px;
+}
+
+.pin:hover {
+  background-color: #f3f1f1;
+}
+
+.pin:active {
+  background-color: #ececec;
+}
+
+.pin[aria-pressed='true'] {
+  background-color: var(--accent);
+}
+
+.pin:disabled {
+  background-color: transparent;
+}
+
+.slot {
+  position: relative;
+  /* block 이면 버튼 아래 글줄 여백이 생겨 툴바가 시안(44)보다 커진다 */
+  display: flex;
+}
+
+/* Figma 툴바 · 호버 시 툴팁 (node 544:2219). 버튼 위 10px, 아래쪽 꼬리 */
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--toast-bg);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top: 6px solid var(--toast-bg);
+  border-bottom: none;
+}
+
+.shortcut {
+  color: #b4b4b4;
+}
+
+/* 비활성 버튼은 포인터 이벤트를 받지 않는 브라우저가 있어 감싼 자리에서 호버를 본다 */
+.slot:hover .tooltip,
+.slot:has(.tool:focus-visible) .tooltip {
+  visibility: visible;
+}
+
+/* 업로드 팝업이 열려 있으면 이미지 툴팁이 팝업에 가린 채 비치지 않게 한다 */
+.slot:has([data-upload-toggle][aria-pressed='true']) .tooltip {
+  visibility: hidden;
 }

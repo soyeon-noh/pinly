@@ -35,6 +35,22 @@ describe('resolveShortcut', () => {
     expect(resolveShortcut(key({ key: ')', code: 'Digit0', shiftKey: true }), tools)).toEqual({ kind: 'zoom-100' })
   })
 
+  it('⌘/Ctrl + Z 는 되돌리기, Shift 를 더하면 다시 하기 — 한글 입력 상태에서도 동작한다', () => {
+    expect(resolveShortcut(key({ key: 'z', code: 'KeyZ', metaKey: true }), tools)).toEqual({ kind: 'undo' })
+    expect(resolveShortcut(key({ key: 'ㅋ', code: 'KeyZ', ctrlKey: true }), tools)).toEqual({ kind: 'undo' })
+    expect(resolveShortcut(key({ key: 'Z', code: 'KeyZ', metaKey: true, shiftKey: true }), tools)).toEqual({ kind: 'redo' })
+  })
+
+  it('Delete·Backspace 는 선택 삭제, Esc 는 선택 해제', () => {
+    expect(resolveShortcut(key({ key: 'Delete', code: 'Delete' }), tools)).toEqual({ kind: 'delete' })
+    expect(resolveShortcut(key({ key: 'Backspace', code: 'Backspace' }), tools)).toEqual({ kind: 'delete' })
+    expect(resolveShortcut(key({ key: 'Escape', code: 'Escape' }), tools)).toEqual({ kind: 'deselect' })
+  })
+
+  it('I 는 이미지 업로드 팝업 — 툴이 아니어도 단축키가 있다', () => {
+    expect(resolveShortcut(key({ key: 'ㅑ', code: 'KeyI' }), tools)).toEqual({ kind: 'image' })
+  })
+
   it('등록되지 않은 키는 무시한다', () => {
     expect(resolveShortcut(key({ key: 'q', code: 'KeyQ' }), tools)).toBeNull()
   })

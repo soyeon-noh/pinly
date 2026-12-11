@@ -5,12 +5,12 @@ import {
   NotFoundError,
   type MockRepositoryOptions,
 } from '../../../shared/api'
-import type { Feedback, FeedbackLog } from '../model/types'
+import type { Feedback, LegacyFeedbackLog } from '../model/types'
 import type { FeedbackRepository } from './feedbackRepository'
 
 const STORAGE_KEY = 'pinly:mock:feedback'
 
-type LogRow = Omit<FeedbackLog, 'feedbacks'>
+type LogRow = Omit<LegacyFeedbackLog, 'feedbacks'>
 
 interface FeedbackTables {
   logs: LogRow[]

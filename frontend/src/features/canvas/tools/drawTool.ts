@@ -1,5 +1,4 @@
 import Konva from 'konva'
-import { PenIcon } from '../../../shared/ui/icons'
 import { useDocumentStore } from '../model/documentStore'
 import { finalizeStroke, STROKE_SHAPE } from '../model/stroke'
 import { useDrawStyleStore } from './drawStyleStore'
@@ -28,9 +27,9 @@ export function createDrawTool(): Tool {
   return {
     id: 'draw',
     label: '그리기',
-    shortcut: 'p',
-    Icon: PenIcon,
+    shortcut: 'd',
     cursor: 'crosshair',
+    editsDocument: true,
 
     onPointerDown(event, { stage }) {
       const layer = stage.findOne<Konva.Layer>('.draft-layer')

@@ -4,7 +4,7 @@ import { createToolDispatcher, MIDDLE_BUTTON, toolIdForButton } from './toolDisp
 import type { Tool, ToolId, ToolPointerEvent } from './types'
 
 const fakeTool = (id: ToolId): Tool => ({
-  id, label: id, shortcut: id[0], Icon: () => null, cursor: 'default',
+  id, label: id, shortcut: id[0], cursor: 'default',
   onPointerDown: vi.fn(), onPointerMove: vi.fn(), onPointerUp: vi.fn(), onPointerCancel: vi.fn(),
 })
 

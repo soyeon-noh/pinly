@@ -1,5 +1,4 @@
 import type { Point } from '../../../shared/lib/geometry'
-import { HandIcon } from '../../../shared/ui/icons'
 import { useViewportStore } from '../viewport/viewportStore'
 import type { Tool } from './types'
 
@@ -16,7 +15,6 @@ export function createHandTool(): Tool {
     id: 'hand',
     label: '손',
     shortcut: 'h',
-    Icon: HandIcon,
     cursor: 'grab',
     activeCursor: 'grabbing',
 

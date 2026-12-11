@@ -1,23 +1,27 @@
 :root {
-  /* 브랜드 — 루트 CLAUDE.md 「브랜딩」 */
-  --ink: #292c28;
-  --ink-2: #5c6259;
-  --mint-a: #1ae46e;
-  --mint-b: #00e4dc;
-
+  /* 브랜드 — 루트 CLAUDE.md 「브랜딩」, 값은 Figma (계획 §8-4) */
+  --accent: #ffa027;
+  --on-accent: #f7f6f2;
+  --ink: #241f17;
+  --ink-2: #5b5346;
+  --ink-3: #8a8272;
   --surface: #ffffff;
-  /* 툴바 바탕·버튼 hover */
-  --surface-2: #f2f4f0;
-  --line: #e0e4dc;
-  /* 키보드 포커스 표시 — 민트는 흰 바탕에서 대비가 부족해 청록 쪽으로 어둡게 */
-  --focus: #0b8f86;
-  /* 아트보드 바깥 바닥. 흰 아트보드와 구분되도록 차콜 쪽으로 기운 회색 */
-  --canvas-ground: #eceee9;
+  /* 캔버스 바닥·입력창 바탕 */
+  --surface-2: #f7f6f2;
+  --line: #e9e4d6;
+  --dropzone: #c4c6c4;
+  /* 토스트·툴팁 바탕 (Figma color/black-900) */
+  --toast-bg: #2d2d2d;
+  --focus: #241f17;
+  --panel-width: 240px;
+  --floating-shadow: 0 4px 7px rgb(0 0 0 / 0.05);
 
-  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui,
-    sans-serif;
+  /* 한글은 Inter 에 없어 Pretendard 로 표시된다 */
+  font-family: 'Inter Variable', 'Pretendard Variable', -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', system-ui, sans-serif;
+  line-height: 1.4;
   color: var(--ink);
-  background: var(--surface);
+  background: var(--surface-2);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -37,4 +41,9 @@ body,
 /* 캔버스 앱 — 페이지 자체는 스크롤하지 않는다 */
 body {
   overflow: hidden;
+}
+
+button,
+input {
+  font: inherit;
 }

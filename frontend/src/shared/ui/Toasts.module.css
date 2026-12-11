@@ -1,0 +1,66 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+/* Figma toast/loading · toast/error (node 543:3124, 543:3384) */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--toast-bg);
+  filter: drop-shadow(0 2px 12px rgb(0 0 0 / 0.08));
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: -0.22px;
+  color: #fff;
+  pointer-events: auto;
+}
+
+.spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  animation: spin 0.8s linear infinite;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+}
+
+.action {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}

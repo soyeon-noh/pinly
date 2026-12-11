@@ -1,0 +1,70 @@
+/* 색은 Figma 상태 칩 컴포넌트(node 31:755) */
+.chip {
+  flex: none;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 2px;
+  font-size: 8px;
+  font-weight: 500;
+  line-height: normal;
+  letter-spacing: -0.16px;
+  white-space: nowrap;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.none {
+  background: #fafafa;
+  color: #696969;
+}
+
+.none:hover {
+  background: #ededed;
+  color: #121212;
+}
+
+.none:active {
+  background: #d0d0d0;
+  color: #121212;
+}
+
+.pendingRevision {
+  background: #ef8181;
+}
+
+.pendingRevision:hover {
+  background: #de6767;
+}
+
+.pendingRevision:active {
+  background: #ca5b5b;
+}
+
+.pendingConfirm {
+  background: #ef9b41;
+}
+
+.pendingConfirm:hover {
+  background: #de892d;
+}
+
+.pendingConfirm:active {
+  background: #d07717;
+}
+
+.confirmed {
+  background: #54ca25;
+}
+
+.confirmed:hover {
+  background: #44b418;
+}
+
+.confirmed:active {
+  background: #3a9b15;
+}

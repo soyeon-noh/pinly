@@ -1,66 +1,86 @@
+/* Figma `pen-options` (node 543:2029, 385×44) */
 .picker {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 12px;
   background: var(--surface);
-  box-shadow: 0 2px 10px rgb(41 44 40 / 0.08);
+  /* filter 로 그리면 위에 뜨는 색상 선택기에도 그림자가 겹친다 */
+  box-shadow: var(--floating-shadow);
 }
 
-.swatch,
-.width {
+.group {
+  display: flex;
+  gap: 4px;
+}
+
+.width,
+.swatch {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
   padding: 0;
   border: none;
-  border-radius: 7px;
   background: transparent;
   cursor: pointer;
 }
 
-.swatch::after {
-  content: '';
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--swatch);
-  box-shadow: inset 0 0 0 1px rgb(41 44 40 / 0.15);
+/* 얇게·굵게: 32×32, 반경 8, 아이콘 20 */
+.width {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #5e5e5e;
 }
 
-.swatch:hover,
 .width:hover {
   background: var(--surface-2);
 }
 
-.swatch[aria-pressed='true'],
 .width[aria-pressed='true'] {
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1.5px var(--ink);
-}
-
-.swatch:focus-visible,
-.width:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.widthSample {
-  width: 16px;
-  border-radius: 3px;
-  background: var(--ink);
+  background: #fff7e6;
+  color: var(--accent);
 }
 
 .divider {
   width: 1px;
-  height: 18px;
-  margin: 0 2px;
-  background: var(--line);
+  height: 24px;
+  background: #e5e5e5;
+}
+
+/* 색: 28×28 칸 안에 20px 원. 고른 색은 주황 2px 고리 (시안의 "직접 선택") */
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.swatch::after {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+.swatch[data-white]::after {
+  box-shadow: inset 0 0 0 1px #e5e5e5;
+}
+
+.swatch[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* 직접 선택: 무지개 원 (가운데로 갈수록 흰색) */
+.custom::after {
+  background:
+    radial-gradient(circle, #ffffff 0%, rgb(255 255 255 / 0) 70%),
+    conic-gradient(from 90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+.width:focus-visible,
+.swatch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
