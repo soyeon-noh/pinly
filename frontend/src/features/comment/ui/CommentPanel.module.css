@@ -1,0 +1,92 @@
+.panel {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: var(--panel-width);
+  padding: 12px 0;
+  overflow: hidden;
+  border-left: 0.5px solid var(--line);
+  background: var(--surface);
+}
+
+.account {
+  padding: 0 16px;
+}
+
+.avatar {
+  display: block;
+  border-radius: 50%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 15px;
+  border-bottom: 0.5px solid var(--line);
+}
+
+.title {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px;
+  border-bottom: 0.5px solid var(--line);
+}
+
+.search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 22px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 10px;
+  color: var(--ink);
+}
+
+.searchInput::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+/* Figma 우측 패널 · 3. 빈 상태 · 핀 없음 (node 529:1619) */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.emptyText {
+  margin: 0;
+  font-size: 10px;
+  color: var(--ink-3);
+}

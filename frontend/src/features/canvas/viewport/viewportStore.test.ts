@@ -105,4 +105,25 @@ describe('viewportStore', () => {
     vi.advanceTimersByTime(20)
     expect(store().isNavigating).toBe(false)
   })
+
+  it('그림을 알면 팬·줌 모두 화면 가운데가 그림 위에 남도록 막는다', () => {
+    // given — 800×600 화면, 1000×500 그림, 배율 1
+    store().setContainerSize({ width: 800, height: 600 })
+    store().setContentBounds({ x: 0, y: 0, width: 1000, height: 500 })
+
+    // when
+    store().panBy(5000, 5000)
+
+    // then — 그림 왼쪽·위 끝이 가운데
+    expect(store().viewport).toEqual({ x: 400, y: 300, scale: 1 })
+
+    // when — 가운데에서 멀리 떨어진 점을 기준으로 크게 축소
+    store().panBy(-5000, -5000)
+    store().zoomAt({ x: 0, y: 0 }, 0.1)
+
+    // then
+    const { x, y, scale } = store().viewport
+    expect(400).toBeLessThanOrEqual(x + 1000 * scale)
+    expect(300).toBeLessThanOrEqual(y + 500 * scale)
+  })
 })

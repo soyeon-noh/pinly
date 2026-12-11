@@ -1,17 +1,29 @@
 import { create } from 'zustand'
 
-/** 펜 색 — 빨강(교정 표준) / 브랜드 민트 / 차콜 */
+/**
+ * 펜 색 8개 (Figma `pen-options`, node 543:2029). 순서도 시안과 같다.
+ * 그 밖의 색은 맨 끝 "직접 선택"의 색상 선택기로 고른다 (Figma C2, 12/11 사용자 결정).
+ */
 export const STROKE_COLORS = [
-  { label: '빨강', value: '#F03E3E' },
-  { label: '민트', value: '#1AE46E' },
-  { label: '차콜', value: '#292C28' },
+  { label: '검정', value: '#2D2D2D' },
+  { label: '빨강', value: '#EF4444' },
+  { label: '주황', value: '#C87400' },
+  { label: '노랑', value: '#F59E0B' },
+  { label: '초록', value: '#00AA3E' },
+  { label: '파랑', value: '#3B82F6' },
+  { label: '보라', value: '#8B5CF6' },
+  { label: '흰색', value: '#FFFFFF' },
 ] as const
 
-/** 펜 굵기 (stage px) */
+/** 펜 굵기 2종 (stage px) */
 export const STROKE_WIDTHS = [
-  { label: '가는 선', value: 4 },
-  { label: '굵은 선', value: 12 },
+  { label: '얇게', value: 4 },
+  { label: '굵게', value: 12 },
 ] as const
+
+/** 프리셋 8색 중 하나인지. 아니면 "직접 선택"이 선택된 것으로 보여준다 */
+export const isPresetColor = (color: string) =>
+  STROKE_COLORS.some(({ value }) => value.toUpperCase() === color.toUpperCase())
 
 interface DrawStyleState {
   color: string
@@ -21,7 +33,8 @@ interface DrawStyleState {
 }
 
 export const useDrawStyleStore = create<DrawStyleState>()((set) => ({
-  color: STROKE_COLORS[0].value,
+  // 교정 표준인 빨강으로 시작한다
+  color: STROKE_COLORS[1].value,
   width: STROKE_WIDTHS[0].value,
   setColor: (color) => set({ color }),
   setWidth: (width) => set({ width }),

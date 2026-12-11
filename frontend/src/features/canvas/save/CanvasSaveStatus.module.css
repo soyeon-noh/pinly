@@ -1,0 +1,49 @@
+.status {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.banner {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  filter: drop-shadow(var(--floating-shadow));
+  font-size: 10px;
+  color: var(--ink);
+}
+
+.action {
+  flex: none;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 4px;
+  background: var(--accent);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--on-accent);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}

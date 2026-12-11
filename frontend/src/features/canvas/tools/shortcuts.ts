@@ -6,6 +6,12 @@ export type ShortcutCommand =
   | { kind: 'zoom-out' }
   | { kind: 'zoom-fit' }
   | { kind: 'zoom-100' }
+  | { kind: 'undo' }
+  | { kind: 'redo' }
+  | { kind: 'delete' }
+  | { kind: 'deselect' }
+  /** 이미지 툴 (I). 툴이 아니라 업로드 팝업을 연다 */
+  | { kind: 'image' }
 
 type KeyInput = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>
 
@@ -24,6 +30,7 @@ export function isTypingTarget(target: EventTarget | null) {
 export function resolveShortcut(event: KeyInput, tools: Tool[]): ShortcutCommand | null {
   const command = event.metaKey || event.ctrlKey
   if (command && !event.altKey) {
+    if (event.code === 'KeyZ') return { kind: event.shiftKey ? 'redo' : 'undo' }
     if (event.code === 'Equal' || event.key === '+' || event.key === '=') return { kind: 'zoom-in' }
     if (event.code === 'Minus' || event.key === '-') return { kind: 'zoom-out' }
     return null
@@ -36,6 +43,11 @@ export function resolveShortcut(event: KeyInput, tools: Tool[]): ShortcutCommand
     return null
   }
 
+  if (event.code === 'Delete' || event.code === 'Backspace') return { kind: 'delete' }
+  if (event.key === 'Escape') return { kind: 'deselect' }
+
   const tool = tools.find((t) => event.code === `Key${t.shortcut.toUpperCase()}`)
-  return tool ? { kind: 'tool', id: tool.id } : null
+  if (tool) return { kind: 'tool', id: tool.id }
+  if (event.code === 'KeyI') return { kind: 'image' }
+  return null
 }

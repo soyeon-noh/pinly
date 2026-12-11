@@ -12,7 +12,7 @@ interface DrawingElement {
 }
 interface PinlyDebugWindow {
   __pinly?: {
-    doc(): { elements: DrawingElement[] } | null
+    doc(): { elements: (DrawingElement | { type: 'image' })[] } | null
     viewport(): { x: number; y: number; scale: number } | null
     commits(): number
     stage(): {
@@ -23,8 +23,13 @@ interface PinlyDebugWindow {
   }
 }
 
+/** 그린 선만. 샘플 캔버스에는 원고 이미지가 이미 들어 있다 */
 const elements = (page: Page) =>
-  page.evaluate(() => (window as PinlyDebugWindow).__pinly!.doc()!.elements)
+  page.evaluate(() =>
+    (window as PinlyDebugWindow).__pinly!
+      .doc()!
+      .elements.filter((element): element is DrawingElement => element.type === 'drawing'),
+  )
 const commits = (page: Page) => page.evaluate(() => (window as PinlyDebugWindow).__pinly!.commits())
 const viewport = (page: Page) =>
   page.evaluate(() => (window as PinlyDebugWindow).__pinly!.viewport()!)
@@ -46,13 +51,6 @@ async function toStage(page: Page, point: { x: number; y: number }) {
   return { x: (point.x - box.x - v.x) / v.scale, y: (point.y - box.y - v.y) / v.scale }
 }
 
-/** stage 좌표 → 페이지 좌표 */
-async function toPage(page: Page, point: { x: number; y: number }) {
-  const box = (await page.getByTestId('canvas-stage').boundingBox())!
-  const v = await viewport(page)
-  return { x: box.x + v.x + point.x * v.scale, y: box.y + v.y + point.y * v.scale }
-}
-
 async function drawLine(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
@@ -61,10 +59,10 @@ async function drawLine(page: Page, from: { x: number; y: number }, to: { x: num
 }
 
 const tool = (page: Page, name: string) =>
-  page.getByRole('toolbar', { name: '캔버스 도구' }).getByRole('button', { name, exact: true })
+  page.getByRole('toolbar', { name: '캔버스 툴' }).getByRole('button', { name, exact: true })
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/projects/demo/canvases/demo')
+  await page.goto('/projects/demo/canvases/sample')
   await page.waitForFunction(() => (window as PinlyDebugWindow).__pinly?.stage() != null)
 })
 
@@ -81,7 +79,7 @@ test('펜으로 드래그하면 정수 좌표의 선 하나가 문서에 생기�
   // then
   const [line, ...rest] = await elements(page)
   expect(rest).toHaveLength(0)
-  expect(line).toMatchObject({ type: 'drawing', stroke: '#F03E3E', strokeWidth: 4 })
+  expect(line).toMatchObject({ type: 'drawing', stroke: '#EF4444', strokeWidth: 4 })
   expect([line.x, line.y, ...line.points].every(Number.isInteger)).toBe(true)
   expect(Math.abs(line.x + line.points[0] - expectedStart.x)).toBeLessThanOrEqual(1)
   expect(Math.abs(line.y + line.points[1] - expectedStart.y)).toBeLessThanOrEqual(1)
@@ -109,30 +107,106 @@ test('그리는 중에는 React 커밋이 0회, 손을 떼면 1회 (Phase 2 완�
   expect(afterUp - afterMoves).toBe(1)
 })
 
-test('펜 설정은 그리기 툴일 때만 보이고, 고른 색·굵기로 그린다', async ({ page }) => {
+test('펜 설정은 그리기 툴일 때만 보이고, 굵기 2종·색 8개 중 고른 것으로 그린다', async ({ page }) => {
   // given
   const picker = page.getByRole('group', { name: '펜 설정' })
   await expect(picker).toBeHidden()
-  await page.keyboard.press('p')
+  await page.keyboard.press('d')
   await expect(picker).toBeVisible()
+  // 굵기 2 + 색 8 + 직접 선택 1 (Figma C2 `pen-options` 385×44)
+  await expect(picker.getByRole('button')).toHaveText(Array(11).fill(''))
+  const box = (await picker.boundingBox())!
+  expect([box.width, box.height]).toEqual([385, 44])
+  await expect(picker.getByRole('button', { name: '얇게' })).toHaveAttribute('aria-pressed', 'true')
 
   // when
-  await picker.getByRole('button', { name: '민트' }).click()
-  await picker.getByRole('button', { name: '굵은 선' }).click()
+  await picker.getByRole('button', { name: '초록' }).click()
+  await picker.getByRole('button', { name: '굵게' }).click()
   await drawLine(page, await at(page, 0.3, 0.3), await at(page, 0.5, 0.6))
 
   // then
-  await expect(picker.getByRole('button', { name: '민트' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(picker.getByRole('button', { name: '초록' })).toHaveAttribute('aria-pressed', 'true')
   const [line] = await elements(page)
-  expect(line).toMatchObject({ stroke: '#1AE46E', strokeWidth: 12 })
+  expect(line).toMatchObject({ stroke: '#00AA3E', strokeWidth: 12 })
 
   await page.keyboard.press('v')
   await expect(picker).toBeHidden()
 })
 
+test('직접 선택은 색상 선택기를 열고, HEX·색상 막대·채도 판으로 고른 색으로 그린다 (Figma C2)', async ({ page }) => {
+  // given
+  await page.keyboard.press('d')
+  const pen = page.getByRole('group', { name: '펜 설정' })
+  const custom = pen.getByRole('button', { name: '직접 선택' })
+  const dialog = page.getByRole('dialog', { name: '색상 선택기' })
+
+  // when
+  await custom.click()
+
+  // then — 펜 옵션 오른쪽 끝에 맞춰 8px 위에 뜬다
+  await expect(dialog).toBeVisible()
+  const penBox = (await pen.boundingBox())!
+  const dialogBox = (await dialog.boundingBox())!
+  expect(dialogBox.width).toBe(208)
+  expect(Math.round(penBox.y - (dialogBox.y + dialogBox.height))).toBe(8)
+  expect(Math.round(penBox.x + penBox.width - (dialogBox.x + dialogBox.width))).toBe(0)
+  const hex = dialog.getByRole('textbox', { name: 'HEX 색상 코드' })
+  await expect(hex).toHaveValue('#EF4444')
+
+  // when — HEX 를 치면 바로 바뀌고, 프리셋이 아니면 직접 선택이 선택된다
+  await hex.fill('e53935')
+
+  // then
+  await expect(custom).toHaveAttribute('aria-pressed', 'true')
+  await expect(pen.getByRole('button', { name: '빨강' })).toHaveAttribute('aria-pressed', 'false')
+
+  // when — 색상 막대 가운데(청록), 채도 판 오른쪽 위(가장 진한 색)
+  const hue = dialog.getByRole('slider', { name: '색상' })
+  const hueBox = (await hue.boundingBox())!
+  await page.mouse.click(hueBox.x + hueBox.width / 2, hueBox.y + hueBox.height / 2)
+  const sv = dialog.getByRole('slider', { name: '채도·밝기' })
+  const svBox = (await sv.boundingBox())!
+  // 모서리가 둥글어(8px) 맨 끝은 판 밖이다. 손잡이 반지름(6px) 안쪽이면 끝값으로 잡힌다
+  await page.mouse.click(svBox.x + svBox.width - 4, svBox.y + 4)
+
+  // then
+  await expect(hex).toHaveValue('#00FFFF')
+
+  // when — 키보드로 밝기를 10% 낮춘다
+  await sv.press('Shift+ArrowDown')
+
+  // then
+  await expect(hex).toHaveValue('#00E6E6')
+
+  // when — Esc 로 닫고 그린다
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await drawLine(page, await at(page, 0.3, 0.3), await at(page, 0.5, 0.6))
+
+  // then
+  const [line] = await elements(page)
+  expect(line).toMatchObject({ stroke: '#00E6E6' })
+
+  // when — 다시 열었다가 프리셋을 고르면 닫히고 프리셋이 선택된다
+  await custom.click()
+  await expect(dialog).toBeVisible()
+  await pen.getByRole('button', { name: '파랑' }).click()
+
+  // then
+  await expect(dialog).toHaveCount(0)
+  await expect(custom).toHaveAttribute('aria-pressed', 'false')
+
+  // when — 바깥(캔버스)을 누르면 닫힌다
+  await custom.click()
+  await page.mouse.click((await at(page, 0.2, 0.2)).x, (await at(page, 0.2, 0.2)).y)
+
+  // then
+  await expect(dialog).toHaveCount(0)
+})
+
 test('클릭만 하면 점이 찍힌다', async ({ page }) => {
   // given
-  await page.keyboard.press('p')
+  await page.keyboard.press('d')
   const point = await at(page, 0.5, 0.5)
 
   // when
@@ -143,45 +217,10 @@ test('클릭만 하면 점이 찍힌다', async ({ page }) => {
   expect(dot.points).toEqual([0, 0, 0, 0])
 })
 
-test('지우개는 클릭한 선, 문지르며 지나간 선을 통째로 지우고 빈 곳은 그대로 둔다', async ({ page }) => {
-  // given — 가로선 두 개
-  await page.keyboard.press('p')
-  await drawLine(page, await at(page, 0.3, 0.4), await at(page, 0.6, 0.4))
-  await drawLine(page, await at(page, 0.3, 0.55), await at(page, 0.6, 0.55))
-  expect(await elements(page)).toHaveLength(2)
-  await page.keyboard.press('e')
-
-  // when — 빈 곳 클릭
-  const empty = await at(page, 0.8, 0.2)
-  await page.mouse.click(empty.x, empty.y)
-
-  // then
-  expect(await elements(page)).toHaveLength(2)
-
-  // when — 첫 선 클릭
-  const onFirst = await at(page, 0.45, 0.4)
-  await page.mouse.click(onFirst.x, onFirst.y)
-
-  // then
-  await expect.poll(async () => (await elements(page)).length).toBe(1)
-
-  // when — 두 번째 선을 세로로 문질러 지나간다
-  const above = await at(page, 0.45, 0.5)
-  const below = await at(page, 0.45, 0.6)
-  await page.mouse.move(above.x, above.y)
-  await page.mouse.down()
-  await page.mouse.move(below.x, below.y, { steps: 20 })
-  await page.mouse.up()
-
-  // then
-  await expect.poll(async () => (await elements(page)).length).toBe(0)
-})
-
-test('10% 로 축소해도 얇은 선을 지울 수 있다 — 히트 폭을 화면 기준으로 맞춘다', async ({ page }) => {
+test('10% 로 축소해도 얇은 선을 집을 수 있게 히트 폭을 화면 기준으로 맞춘다', async ({ page }) => {
   // given — 가는 선(4px) 하나
-  await page.keyboard.press('p')
+  await page.keyboard.press('d')
   await drawLine(page, await at(page, 0.3, 0.5), await at(page, 0.7, 0.5))
-  const [line] = await elements(page)
 
   // 10% 근처까지 축소하고 줌이 끝나기를 기다린다
   const center = await at(page, 0.5, 0.5)
@@ -201,19 +240,12 @@ test('10% 로 축소해도 얇은 선을 지울 수 있다 — 히트 폭을 화
       page.evaluate(() => (window as PinlyDebugWindow).__pinly!.stage()!.findOne('.drawing')!.hitStrokeWidth()),
     )
     .toBeCloseTo(12 / scale, 3)
-
-  // when — 선 중간에서 화면 4px 아래를 클릭 (선 자체는 화면에서 0.5px 남짓)
-  await page.keyboard.press('e')
-  const mid = await toPage(page, { x: line.x + line.points[2] / 2, y: line.y + line.points[1] })
-  await page.mouse.click(mid.x, mid.y + 4)
-
-  // then
-  await expect.poll(async () => (await elements(page)).length).toBe(0)
 })
 
-test('P·E 단축키로 그리기·지우개 툴을 고른다', async ({ page }) => {
-  await page.keyboard.press('p')
+test('D 단축키로 그리기 툴을 고르고, 지우개 툴은 없다', async ({ page }) => {
+  await page.keyboard.press('d')
   await expect(tool(page, '그리기')).toHaveAttribute('aria-pressed', 'true')
+
   await page.keyboard.press('e')
-  await expect(tool(page, '지우개')).toHaveAttribute('aria-pressed', 'true')
+  await expect(tool(page, '그리기')).toHaveAttribute('aria-pressed', 'true')
 })

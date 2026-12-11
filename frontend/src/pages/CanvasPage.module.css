@@ -1,58 +1,115 @@
+/* 왼쪽 패널 · 캔버스 · 코멘트 패널 */
 .page {
   display: flex;
-  flex-direction: column;
   height: 100%;
 }
 
-/* 왼쪽 정체성 · 가운데 툴바 · 오른쪽(이후 저장 상태·공유) */
-.header {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  height: 52px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--line);
+.leftPanel {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: var(--panel-width);
+  overflow: hidden;
+  border-right: 0.5px solid var(--line);
   background: var(--surface);
-  flex: 0 0 auto;
 }
 
-.identity {
+.collapsed {
+  width: 48px;
+}
+
+.collapsed .row {
+  justify-content: center;
+  padding: 8px 0;
+  border-bottom: none;
+}
+
+.panelContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.panelContent[hidden] {
+  display: none;
+}
+
+.row {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
+  justify-content: space-between;
+  gap: 8px;
+  height: 48px;
+  padding: 8px 16px;
+  border-bottom: 0.5px solid var(--line);
 }
 
-.brand {
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.logo {
+  display: block;
 }
 
-.brand span {
-  background: linear-gradient(90deg, var(--mint-a), var(--mint-b));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.logoLink {
+  display: block;
+  border-radius: 2px;
 }
 
-.title {
-  margin: 0;
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ink-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.logoLink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .workspace {
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-width: 0;
+  /* 캔버스 위에 뜨는 것(드롭존·툴바·안내)이 양옆 패널 위로 넘어가지 않게 자른다 */
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* 파일을 끌고 들어오면 놓을 수 있는 곳임을 보여준다 */
+.workspace[data-dragging]::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: 8px;
+  border: 2px dashed var(--accent);
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+/* 원고가 있으면 참고 이미지로 들어간다 (Figma D3 `drop-overlay` 543:2865) */
+.workspace[data-dragging='reference']::after {
+  border-radius: 12px;
+  background: rgb(255 247 230 / 0.4);
 }
 
 .status {
   margin: 0;
   padding: 24px;
   color: var(--ink-2);
+}
+
+/* 툴바(bottom 32 + 높이 44) 위 8px. 토스트·업로드 팝업·펜 설정을 아래에서 위로 쌓는다 */
+.aboveToolbar {
+  position: absolute;
+  z-index: 2;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+}
+
+.aboveToolbar > * {
+  pointer-events: auto;
 }

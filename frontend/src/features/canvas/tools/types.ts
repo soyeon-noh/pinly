@@ -1,9 +1,8 @@
 import type Konva from 'konva'
-import type { ComponentType } from 'react'
 import type { Point } from '../../../shared/lib/geometry'
 
 /** 툴 이름. 구현은 각 기능에 있다 (예: comment 툴은 features/comment) */
-export type ToolId = 'select' | 'hand' | 'draw' | 'erase' | 'text' | 'comment'
+export type ToolId = 'select' | 'hand' | 'draw' | 'comment'
 
 export interface ToolPointerEvent {
   /** 캔버스 컨테이너 기준 화면 좌표 */
@@ -33,8 +32,9 @@ export interface Tool {
    * 한글 입력 상태(V → ㅍ)에서도 동작한다
    */
   shortcut: string
-  Icon: ComponentType
   cursor: string
+  /** 문서를 고치는 툴. 읽기 전용 문서에서는 빠진다 */
+  editsDocument?: boolean
   /** 포인터를 누르고 있는 동안의 커서. 없으면 cursor */
   activeCursor?: string
   onPointerDown?(event: ToolPointerEvent, context: ToolContext): void

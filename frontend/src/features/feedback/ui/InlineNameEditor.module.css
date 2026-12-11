@@ -1,0 +1,14 @@
+.input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0 2px;
+  border: none;
+  border-radius: 2px;
+  outline: 1px solid var(--accent);
+  background: var(--surface);
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: var(--ink);
+}

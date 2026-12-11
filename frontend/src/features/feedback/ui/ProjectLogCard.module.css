@@ -1,0 +1,111 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.thumbnail {
+  display: block;
+  width: 100%;
+  height: 108px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.titleGroup {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.cardName,
+.rowName {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardName {
+  font-size: 10px;
+  font-weight: 600;
+  cursor: default;
+}
+
+/* 시안: + 는 현재 카드에만 보인다. 키보드로도 닿도록 숨기지 않고 투명하게만 둔다.
+   삭제·이름 바꾸기 메뉴는 버튼 없이 우클릭으로 연다 */
+.addRow {
+  flex: none;
+  opacity: 0;
+}
+
+.card:hover .addRow,
+.card[data-current] .addRow,
+.addRow:focus-within {
+  opacity: 1;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 8px;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 4px 4px 8px;
+  border-radius: 4px;
+  font-size: 9px;
+}
+
+.row:hover,
+.row[data-current],
+.row[data-menu-open] {
+  background: var(--surface-2);
+}
+
+.rowName {
+  flex: 1;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.cardName:focus-visible,
+.rowName:focus-visible,
+.thumbnail:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
