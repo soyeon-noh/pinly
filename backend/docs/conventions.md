@@ -30,7 +30,7 @@ com.kodeongee.pinly
     ├── project/                # Project, ProjectMember, ProjectRole
     ├── canvas/                 # Canvas(JSONB document), Asset
     ├── comment/                # Comment (핀 + 답글 자기참조)
-    ├── feedback/               # FeedbackLog, Feedback, FeedbackStatus
+    ├── feedback/               # ProjectLog(로그), FeedbackLog(라운드), FeedbackStatus
     ├── subscription/           # Plan, Subscription, SubscriptionStatus
     └── notification/           # Notification, NotificationSetting, NotificationType
 ```
@@ -48,7 +48,7 @@ com.kodeongee.pinly
 
 - 허용: `@Getter`, `@Builder`, `@NoArgsConstructor(access = AccessLevel.PROTECTED)`, `@RequiredArgsConstructor`
 - 금지: `@Data`, `@Setter`, `@AllArgsConstructor`(public), 엔티티의 `@ToString`/`@EqualsAndHashCode`(연관관계 순환)
-- 엔티티 상태 변경은 **의도가 드러나는 메서드**로 (`comment.resolve()`, `feedback.changeStatus(...)`)
+- 엔티티 상태 변경은 **의도가 드러나는 메서드**로 (`comment.resolve()`, `feedbackLog.changeStatus(...)`)
 
 ### enum / JSONB
 
