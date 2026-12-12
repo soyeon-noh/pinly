@@ -19,11 +19,11 @@ class MigrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("docs/db-schema.md의 13개 테이블이 모두 생성된다")
+    @DisplayName("docs/db-schema.md의 14개 테이블이 모두 생성된다")
     void createsAllTables() {
         // given
         List<String> expected = List.of(
-                "app_user", "asset", "canvas", "comment", "feedback_log",
+                "app_user", "asset", "canvas", "comment", "comment_read", "feedback_log",
                 "notification", "notification_setting", "plan", "project", "project_log",
                 "project_member", "social_account", "subscription");
 

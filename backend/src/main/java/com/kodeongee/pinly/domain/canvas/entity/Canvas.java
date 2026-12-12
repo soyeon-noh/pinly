@@ -19,6 +19,7 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -34,8 +35,12 @@ import org.hibernate.type.SqlTypes;
  *
  * <p>핀(코멘트)은 이 문서에 넣지 않는다. 작성자·답글·해결 상태 쿼리가 필요하므로
  * 관계형 {@code comment} 테이블에 저장한다.
+ *
+ * <p>{@code @DynamicUpdate}로 바뀐 칸만 갱신한다. 문서 자동저장이 오래된 엔티티로
+ * {@code last_pin_number}를 되돌려 지운 핀 번호가 다시 쓰이는 일을 막는다.
  */
 @Entity
+@DynamicUpdate
 @Getter
 @Table(name = "canvas")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -60,6 +65,10 @@ public class Canvas extends BaseTimeEntity {
     @Column(nullable = false, columnDefinition = "jsonb")
     private Map<String, Object> document;
 
+    /** 마지막으로 매긴 핀 번호. 핀을 지워도 줄지 않는다. */
+    @Column(name = "last_pin_number", nullable = false)
+    private int lastPinNumber;
+
     @Builder
     private Canvas(FeedbackLog feedbackLog, Map<String, Object> document) {
         this.feedbackLog = feedbackLog;
@@ -78,6 +87,16 @@ public class Canvas extends BaseTimeEntity {
         document.put("stage", stage);
         document.put("elements", List.of());
         return document;
+    }
+
+    /**
+     * 다음 핀 번호를 매긴다 (1부터). 지운 번호는 다시 쓰지 않는다.
+     *
+     * <p>{@code MAX(number) + 1}이 아니라 카운터를 쓰는 이유: 마지막 핀을 지우면 그 번호를 다시 쓰게 된다.
+     */
+    public int issuePinNumber() {
+        this.lastPinNumber += 1;
+        return this.lastPinNumber;
     }
 
     /**

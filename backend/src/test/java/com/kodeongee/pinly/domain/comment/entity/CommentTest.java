@@ -71,4 +71,19 @@ class CommentTest {
         // then
         assertThat(pin.isResolved()).isFalse();
     }
+
+    @Test
+    @DisplayName("핀 번호는 캔버스마다 1부터 차례로 붙고 답글에는 붙지 않는다")
+    void numbersPinsPerCanvas() {
+        // when
+        Comment first = Comment.pin(canvas, author, "1컷", 10, 20);
+        Comment reply = Comment.reply(first, author, "확인했어요");
+        Comment second = Comment.pin(canvas, author, "2컷", 30, 40);
+
+        // then
+        assertThat(first.getNumber()).isEqualTo(1);
+        assertThat(second.getNumber()).isEqualTo(2);
+        assertThat(reply.getNumber()).isNull();
+        assertThat(canvas.getLastPinNumber()).isEqualTo(2);
+    }
 }
