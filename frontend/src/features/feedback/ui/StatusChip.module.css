@@ -45,26 +45,26 @@
   background: #ca5b5b;
 }
 
-.pendingConfirm {
+.pendingReview {
   background: #ef9b41;
 }
 
-.pendingConfirm:hover {
+.pendingReview:hover {
   background: #de892d;
 }
 
-.pendingConfirm:active {
+.pendingReview:active {
   background: #d07717;
 }
 
-.confirmed {
+.approved {
   background: #54ca25;
 }
 
-.confirmed:hover {
+.approved:hover {
   background: #44b418;
 }
 
-.confirmed:active {
+.approved:active {
   background: #3a9b15;
 }

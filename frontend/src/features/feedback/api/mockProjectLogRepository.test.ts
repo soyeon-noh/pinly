@@ -53,12 +53,12 @@ describe('목 프로젝트 로그 저장소', () => {
     // when
     await repository.renameProjectLog(card.id, 'Scene 1')
     await repository.renameFeedbackLog(row.id, 'Round 1')
-    await repository.changeFeedbackLogStatus(row.id, 'PENDING_CONFIRM')
+    await repository.changeFeedbackLogStatus(row.id, 'PENDING_REVIEW')
 
     // then
     const [loaded] = await create().listProjectLogs('p1')
     expect(loaded.name).toBe('Scene 1')
-    expect(loaded.feedbackLogs[0]).toMatchObject({ name: 'Round 1', status: 'PENDING_CONFIRM' })
+    expect(loaded.feedbackLogs[0]).toMatchObject({ name: 'Round 1', status: 'PENDING_REVIEW' })
 
     // when
     await repository.changeFeedbackLogStatus(row.id, null)
@@ -112,5 +112,26 @@ describe('목 프로젝트 로그 저장소', () => {
     expect(cards.map(({ id }) => id)).toEqual([other.id])
     await expect(repository.deleteProjectLog(card.id)).rejects.toBeInstanceOf(NotFoundError)
     await expect(repository.deleteFeedbackLog(card.feedbackLogs[0].id)).rejects.toBeInstanceOf(NotFoundError)
+  })
+
+  it('옛 상태 값(PENDING_CONFIRM·CONFIRMED)으로 저장된 데이터를 PRD 이름으로 바꿔 다시 저장한다', async () => {
+    // given — 백엔드 V3 에서 이름을 맞추기 전에 저장된 목 데이터
+    const at = '2026-01-01T00:00:00.000Z'
+    const row = (id: string, status: string | null) => ({
+      id, projectLogId: 'card', canvasId: id, name: id, createdBy: 'me', status, createdAt: at, updatedAt: at,
+    })
+    localStorage.setItem('pinly:mock:project-logs', JSON.stringify({
+      projectLogs: [{ id: 'card', projectId: 'p1', name: '로그', createdBy: 'me', createdAt: at, updatedAt: at }],
+      feedbackLogs: [row('a', 'PENDING_CONFIRM'), row('b', 'CONFIRMED'), row('c', 'PENDING_REVISION'), row('d', null)],
+    }))
+
+    // when
+    const [card] = await create().listProjectLogs('p1')
+
+    // then
+    const statusOf = (id: string) => card.feedbackLogs.find((log) => log.id === id)?.status
+    expect([statusOf('a'), statusOf('b'), statusOf('c'), statusOf('d')])
+      .toEqual(['PENDING_REVIEW', 'APPROVED', 'PENDING_REVISION', null])
+    expect(localStorage.getItem('pinly:mock:project-logs')).not.toMatch(/PENDING_CONFIRM|"CONFIRMED"/)
   })
 })

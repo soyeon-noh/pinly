@@ -5,8 +5,8 @@ import styles from './StatusChip.module.css'
 
 const CHIP_CLASS: Record<FeedbackStatus, string> = {
   PENDING_REVISION: styles.pendingRevision,
-  PENDING_CONFIRM: styles.pendingConfirm,
-  CONFIRMED: styles.confirmed,
+  PENDING_REVIEW: styles.pendingReview,
+  APPROVED: styles.approved,
 }
 
 interface StatusChipProps {

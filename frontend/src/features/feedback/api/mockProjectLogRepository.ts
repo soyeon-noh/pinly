@@ -5,6 +5,7 @@ import {
   MOCK_USER_ID,
   newId,
   NotFoundError,
+  type JsonStore,
   type MockRepositoryOptions,
 } from '../../../shared/api'
 import {
@@ -16,7 +17,7 @@ import {
   SECOND_PROJECT_CANVAS_ID,
   SECOND_PROJECT_ID,
 } from '../../canvas'
-import type { FeedbackLog, ProjectLog } from '../model/types'
+import type { FeedbackLog, FeedbackStatus, ProjectLog } from '../model/types'
 import type { ProjectLogRepository } from './projectLogRepository'
 
 const STORAGE_KEY = 'pinly:mock:project-logs'
@@ -59,8 +60,8 @@ const seed = (): Tables => {
     feedbackLogs: [
       row('row-empty', 'card-empty', DEMO_CANVAS_ID, '260916 라운드 1', null, 3),
       row('row-character', 'card-character', CHARACTER_SHEET_CANVAS_ID, '260720 라운드 1', null, 2, MOCK_OWNER_ID),
-      row('row-round-2', 'card-scene-3', SAMPLE_CANVAS_ID, '260722 라운드 2', 'PENDING_CONFIRM', 2),
-      row('row-round-1', 'card-scene-3', SAMPLE_ROUND_1_CANVAS_ID, '260721 라운드 1', 'CONFIRMED', 1),
+      row('row-round-2', 'card-scene-3', SAMPLE_CANVAS_ID, '260722 라운드 2', 'PENDING_REVIEW', 2),
+      row('row-round-1', 'card-scene-3', SAMPLE_ROUND_1_CANVAS_ID, '260721 라운드 1', 'APPROVED', 1),
       row('row-second', 'card-second', SECOND_PROJECT_CANVAS_ID, '260916 라운드 1', null, 1),
     ],
   }
@@ -68,7 +69,29 @@ const seed = (): Tables => {
 
 /** localStorage 에 카드와 행을 저장하는 목. 처음에는 데모 데이터가 있다 */
 /** 작성자를 기록하기 전에 저장된 목 데이터는 기본 사용자가 만든 것으로 본다 */
-const withAuthor = <T extends { createdBy?: string }>(log: T) => ({ ...log, createdBy: log.createdBy ?? MOCK_USER_ID })
+const withAuthor = <T extends { createdBy?: string | null }>(log: T) => ({
+  ...log,
+  // null 은 만든 사람이 탈퇴한 경우라 그대로 둔다
+  createdBy: log.createdBy === undefined ? MOCK_USER_ID : log.createdBy,
+})
+
+/** 백엔드가 PRD 영문 라벨로 이름을 맞추기 전(V3) 저장된 상태 값 */
+const LEGACY_STATUS: Record<string, FeedbackStatus> = {
+  PENDING_CONFIRM: 'PENDING_REVIEW',
+  CONFIRMED: 'APPROVED',
+}
+
+/** 저장된 목 데이터에 옛 상태 값이 있으면 새 이름으로 바꿔 다시 저장한다 */
+function upgradeLegacyStatuses(store: JsonStore<Tables>) {
+  const tables = store.read()
+  if (!tables.feedbackLogs.some((log) => log.status !== null && log.status in LEGACY_STATUS)) return
+  store.write({
+    ...tables,
+    feedbackLogs: tables.feedbackLogs.map((log) =>
+      log.status !== null && log.status in LEGACY_STATUS ? { ...log, status: LEGACY_STATUS[log.status] } : log,
+    ),
+  })
+}
 
 export function createMockProjectLogRepository({
   storage,
@@ -76,6 +99,7 @@ export function createMockProjectLogRepository({
   currentUserId = MOCK_USER_ID,
 }: MockRepositoryOptions): ProjectLogRepository {
   const store = createJsonStore<Tables>(storage, STORAGE_KEY, seed)
+  upgradeLegacyStatuses(store)
 
   const updateProjectLog = (id: string, patch: Partial<ProjectLogRow>) => {
     const tables = store.read()

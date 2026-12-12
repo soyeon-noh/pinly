@@ -10,10 +10,11 @@ export interface LogViewer {
 /**
  * 카드·행을 고칠 수 있는가 (계획 §8-1).
  * 만든 사람과 프로젝트 마스터만 이름·행 추가·캔버스를 고친다. 행의 주인은 카드 주인과 무관하다.
+ * 만든 사람이 탈퇴해 `null` 이면 마스터만 고친다.
  * 상태 변경과 코멘트는 누구나 할 수 있어 여기서 묻지 않는다.
  * 지금은 화면에서만 막는다 — 백엔드가 생기면 서버도 같은 규칙으로 막아야 한다.
  */
-export const canEditLog = (log: { createdBy: string }, viewer: LogViewer | null) =>
+export const canEditLog = (log: { createdBy: string | null }, viewer: LogViewer | null) =>
   viewer !== null && (viewer.isProjectOwner || log.createdBy === viewer.userId)
 
 export const DELETE_BLOCKED = {
