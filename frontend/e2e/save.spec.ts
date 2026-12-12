@@ -168,7 +168,7 @@ test('다른 탭이 먼저 저장하면 덮어쓰지 않고 안내하며, Reload
   expect(await drawingCount(page)).toBe(1)
 })
 
-test('모르는 스키마 버전은 읽기 전용으로 열리고 그리기 툴이 없다', async ({ page }) => {
+test('모르는 스키마 버전은 읽기 전용으로 열리고 그리기 툴이 없다. 핀은 문서 밖이라 남길 수 있다', async ({ page }) => {
   // given
   await page.evaluate(() => {
     const canvas = {
@@ -192,7 +192,7 @@ test('모르는 스키마 버전은 읽기 전용으로 열리고 그리기 툴�
   await expect(page.getByRole('status').filter({ hasText: '보기만 할 수 있어요' })).toBeVisible()
   const toolbar = page.getByRole('toolbar', { name: '캔버스 툴' })
   await expect(toolbar.getByRole('button', { name: '그리기' })).toBeDisabled()
-  await expect(toolbar.getByRole('button', { name: '선택' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(toolbar.getByRole('button', { name: '핀', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
   // when
   await page.keyboard.press('d')

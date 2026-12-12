@@ -1,0 +1,11 @@
+/* 툴바 위 14px (시안: 안내 아랫변 744, 툴바 윗변 758). 쌓는 곳의 간격 8 에 6 을 더한다 */
+.guide {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: normal;
+  color: #c4c6c4;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}

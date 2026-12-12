@@ -124,7 +124,7 @@ test('드래그가 캔버스 밖으로 나가도 끝까지 따라간다', async 
   expect(after.x - before.x).toBeCloseTo(10 - start.x)
 })
 
-test('Space 를 누르고 있는 동안만 손 툴이 되고, 떼면 선택 툴로 돌아온다', async ({ page }) => {
+test('Space 를 누르고 있는 동안만 손 툴이 되고, 떼면 원래 툴(핀)로 돌아온다', async ({ page }) => {
   // given
   const start = await canvasPoint(page, 0.4, 0.4)
   const before = await viewport(page)
@@ -141,7 +141,7 @@ test('Space 를 누르고 있는 동안만 손 툴이 되고, 떼면 선택 툴�
   // then
   const after = await viewport(page)
   expect(after.x - before.x).toBeCloseTo(-80)
-  await expect(toolButton(page, '선택')).toHaveAttribute('aria-pressed', 'true')
+  await expect(toolButton(page, '핀')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('V·H 단축키로 툴을 바꾼다', async ({ page }) => {

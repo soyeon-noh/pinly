@@ -135,11 +135,13 @@ interface MenuItemProps {
   danger?: boolean
   /** 항목 아래 작은 글씨. 주로 비활성 이유 */
   hint?: string
+  /** 오른쪽에 회색으로 보여줄 단축키 (예: ⌘Z) */
+  shortcut?: string
   onSelect(): void
   children: ReactNode
 }
 
-export function MenuItem({ selected, disabled, danger, hint, onSelect, children }: MenuItemProps) {
+export function MenuItem({ selected, disabled, danger, hint, shortcut, onSelect, children }: MenuItemProps) {
   return (
     <button
       type="button"
@@ -149,7 +151,16 @@ export function MenuItem({ selected, disabled, danger, hint, onSelect, children 
       className={`${styles.item} ${danger ? styles.danger : ''}`}
       onClick={disabled ? undefined : onSelect}
     >
-      {children}
+      {shortcut ? (
+        <span className={styles.withShortcut}>
+          <span>{children}</span>
+          <span className={styles.shortcut} aria-hidden="true">
+            {shortcut}
+          </span>
+        </span>
+      ) : (
+        children
+      )}
       {hint && <span className={styles.hint}>{hint}</span>}
     </button>
   )

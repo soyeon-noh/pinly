@@ -18,6 +18,9 @@ export function CanvasSaveStatus({ canvasId, permissionNotice }: CanvasSaveStatu
   const { status, retry } = useAutosave(canvasId)
   const readOnlyReason = useReadOnlyReason()
 
+  // 이전 라운드는 핀 패널의 안내("이전 라운드예요 · 보기만 가능해요")로 알린다 (시안 우측 패널 9)
+  if (readOnlyReason === 'round') return null
+
   if (readOnlyReason) {
     return (
       <div className={styles.banner} role="status">
