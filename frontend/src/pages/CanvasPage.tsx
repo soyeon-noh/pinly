@@ -57,7 +57,7 @@ export function CanvasPage() {
   // 권한을 모르는 채 캔버스를 열면 잠깐 읽기 전용이 되어 그 사이의 편집이 사라진다. 다 알고 나서 연다
   const permissionKnown = viewer !== null && !logs.isPending
   const nameOf = (id: string) => project?.members.find((member) => member.id === id)?.name ?? '알 수 없음'
-  const creatorName = row ? nameOf(row.createdBy) : '다른 사람'
+  const creatorName = row?.createdBy ? nameOf(row.createdBy) : '다른 사람'
   const permissionNotice = `${creatorName}님이 만든 피드백이라 만든 사람과 프로젝트 마스터만 고칠 수 있어요. 상태는 바꿀 수 있어요.`
   const [allTools] = useState(() => [createPinTool(), ...createBuiltInTools()])
   const readOnly = useDocumentReadOnly()

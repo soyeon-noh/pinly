@@ -1,6 +1,6 @@
 import { createMockAssetRepository, createMockCanvasRepository } from '../features/canvas'
 import { createMockCommentRepository } from '../features/comment'
-import { createMockFeedbackRepository, createMockProjectLogRepository } from '../features/feedback'
+import { createMockProjectLogRepository } from '../features/feedback'
 import { createMockProjectRepository } from '../features/project'
 import { readMockCurrentUserId } from '../shared/api'
 
@@ -15,7 +15,6 @@ export function createRepositories() {
     canvas: createMockCanvasRepository(options),
     asset: createMockAssetRepository(),
     comment: createMockCommentRepository(options),
-    feedback: createMockFeedbackRepository(options),
     projectLog: createMockProjectLogRepository(options),
     project: createMockProjectRepository(options),
   }
