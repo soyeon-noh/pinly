@@ -33,7 +33,7 @@ export type WheelAction =
   | { kind: 'zoom'; factor: number }
   | { kind: 'pan'; dx: number; dy: number }
 
-type WheelInput = Pick<
+export type WheelInput = Pick<
   WheelEvent,
   'deltaX' | 'deltaY' | 'deltaMode' | 'ctrlKey' | 'metaKey' | 'shiftKey'
 >

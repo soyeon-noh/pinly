@@ -1,0 +1,61 @@
+/* Figma `comment input field` (427:2379 빈 칸 / 427:2593 입력 중) */
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 200px;
+  min-height: 40px;
+  padding: 7px 8px 7px 12px;
+  border: 1px solid #ffa93a;
+  border-radius: 12px;
+  background: #fff;
+  filter: drop-shadow(0 2px 12px rgb(0 0 0 / 0.08));
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  max-height: 120px;
+  padding: 4px 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: none;
+  field-sizing: content;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: -0.22px;
+  color: #151715;
+}
+
+.input::placeholder {
+  color: #c4c6c4;
+  opacity: 1;
+}
+
+.enter {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: #ffa93a;
+  cursor: pointer;
+}
+
+.enter:disabled {
+  background: #d9d9d9;
+  cursor: default;
+}
+
+.enter:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}

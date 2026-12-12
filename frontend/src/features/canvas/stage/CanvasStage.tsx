@@ -12,7 +12,7 @@ import { selectEffectiveToolId, useToolStore } from '../tools/toolStore'
 import type { Tool } from '../tools/types'
 import { useToolDispatcher } from '../tools/useToolDispatcher'
 import { useLocalImageStore } from '../upload/localImageStore'
-import { interpretWheel } from '../viewport/navigation'
+import { applyWheel } from '../viewport/applyWheel'
 import { useViewportStore } from '../viewport/viewportStore'
 import { ArtboardImages } from './ArtboardImages'
 import { ContentElements } from './ContentElements'
@@ -26,8 +26,10 @@ interface CanvasStageProps {
   initialDocument: CanvasDocument
   /** 이미지 URL 을 받을 때 쓴다 */
   projectId: string
-  /** 이 사람이 이 캔버스를 고칠 수 있는가 (남이 만든 로그면 false) */
+  /** 이 사람이 이 캔버스를 고칠 수 있는가 (남이 만든 로그거나 이전 라운드면 false) */
   editable: boolean
+  /** 고칠 수 없는 이유. 기본은 남이 만든 로그 */
+  readOnlyReason?: 'permission' | 'round'
   tools: Tool[]
 }
 
@@ -38,7 +40,7 @@ interface CanvasStageProps {
  * - draft-layer     그리는 중인 선. 그리기 툴이 직접 다룬다 — React 가 렌더하지 않는다 (F-4)
  * - ui-layer        선택 테두리(Transformer)와 범위 선택 사각형
  */
-export function CanvasStage({ initialDocument, projectId, editable, tools }: CanvasStageProps) {
+export function CanvasStage({ initialDocument, projectId, editable, readOnlyReason, tools }: CanvasStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<Konva.Stage>(null)
   const contentLayerRef = useRef<Konva.Layer>(null)
@@ -73,8 +75,8 @@ export function CanvasStage({ initialDocument, projectId, editable, tools }: Can
 
   // 문서를 불러온 다음에 권한을 알린다 (load 가 읽기 전용 상태를 새로 정하므로 순서가 중요하다)
   useLayoutEffect(() => {
-    useDocumentStore.getState().setEditPermission(editable)
-  }, [editable, firstDocument])
+    useDocumentStore.getState().setEditPermission(editable, readOnlyReason)
+  }, [editable, readOnlyReason, firstDocument])
 
   const artboardWidth = document?.stage.width
   const artboardHeight = document?.stage.height
@@ -151,13 +153,7 @@ export function CanvasStage({ initialDocument, projectId, editable, tools }: Can
     // 막지 않으면 ⌘/Ctrl + 휠·핀치가 캔버스 대신 브라우저 페이지를 확대한다
     event.evt.preventDefault()
     const pointer = stageRef.current?.getPointerPosition()
-    if (!pointer) return
-
-    const store = useViewportStore.getState()
-    const action = interpretWheel(event.evt)
-    if (action.kind === 'zoom') store.zoomAt(pointer, action.factor)
-    else store.panBy(action.dx, action.dy)
-    store.pulseNavigating()
+    if (pointer) applyWheel(event.evt, pointer)
   }
 
   const effectiveTool = tools.find((tool) => tool.id === effectiveToolId)

@@ -101,4 +101,65 @@ describe('목 코멘트 저장소', () => {
       NotFoundError,
     )
   })
+
+  it('핀 번호는 캔버스마다 1부터 매기고, 지운 번호는 다시 쓰지 않는다', async () => {
+    // given
+    const repository = create()
+    const first = await repository.createPin('c1', { body: '1', posX: 0, posY: 0 })
+    const second = await repository.createPin('c1', { body: '2', posX: 0, posY: 0 })
+    const other = await repository.createPin('c2', { body: '다른 캔버스', posX: 0, posY: 0 })
+
+    // when
+    await repository.remove(second.id)
+    const third = await repository.createPin('c1', { body: '3', posX: 0, posY: 0 })
+
+    // then
+    expect([first.number, second.number, other.number, third.number]).toEqual([1, 2, 1, 3])
+  })
+
+  it('읽음은 사람마다 따로 기록된다', async () => {
+    // given — u2 가 남긴 핀
+    const author = createMockCommentRepository({ storage: localStorage, now: fakeClock(), currentUserId: 'u2' })
+    const pin = await author.createPin('c1', { body: '핀', posX: 0, posY: 0 })
+    const reader = create()
+
+    // when / then — 쓴 사람에게는 읽음, 다른 사람에게는 안 읽음
+    expect((await author.listPins('c1'))[0].unread).toBe(false)
+    expect((await reader.listPins('c1'))[0].unread).toBe(true)
+
+    await reader.markRead(pin.id)
+    expect((await reader.listPins('c1'))[0].unread).toBe(false)
+
+    await reader.markUnread(pin.id)
+    expect((await reader.listPins('c1'))[0].unread).toBe(true)
+    expect((await author.listPins('c1'))[0].unread).toBe(false)
+  })
+
+  it('답글을 달면 그 스레드를 읽은 것으로 친다', async () => {
+    // given
+    const author = createMockCommentRepository({ storage: localStorage, now: fakeClock(), currentUserId: 'u2' })
+    const pin = await author.createPin('c1', { body: '핀', posX: 0, posY: 0 })
+    const reader = create()
+
+    // when
+    await reader.addReply(pin.id, { body: '확인했어요' })
+
+    // then — 답글을 단 사람은 읽음, 핀 작성자에게는 새 답글이라 안 읽음
+    expect((await reader.listPins('c1'))[0].unread).toBe(false)
+    expect((await author.listPins('c1'))[0].unread).toBe(true)
+  })
+
+  it('처음 열면 샘플 캔버스에 데모 핀이 있다', async () => {
+    // given
+    const repository = create()
+
+    // when
+    const pins = await repository.listPins('sample')
+
+    // then
+    expect(pins.map(({ number }) => number)).toEqual([1, 2])
+    expect(pins.every(({ unread }) => unread)).toBe(true)
+    const next = await repository.createPin('sample', { body: '새 핀', posX: 0, posY: 0 })
+    expect(next.number).toBe(3)
+  })
 })

@@ -13,19 +13,24 @@ export const MAX_HISTORY = 10
  * 모든 요소 변경은 이 액션을 거친다 — 액션 1회 = 히스토리 1칸 = 자동저장 1회 (계획 §3-3).
  * 드래그처럼 이어지는 동작은 끝날 때 한 번만 부른다.
  */
+export type ReadOnlyReason = 'version' | 'permission' | 'round'
+
 interface DocumentState {
   document: CanvasDocument | null
   /** 고칠 수 없다. 변경 액션이 모두 무시된다 */
   readOnly: boolean
-  /** 왜 고칠 수 없는가 — 모르는 스키마 버전, 또는 남이 만든 로그 */
-  readOnlyReason: 'version' | 'permission' | null
+  /** 왜 고칠 수 없는가 — 모르는 스키마 버전, 남이 만든 로그, 또는 최신이 아닌 라운드 */
+  readOnlyReason: ReadOnlyReason | null
   past: CanvasDocument[]
   future: CanvasDocument[]
   /** 내용이 바뀔 때마다 오른다. 불러오면 0. 자동저장이 이 값으로 변경을 알아챈다 */
   revision: number
   load(document: CanvasDocument): void
-  /** 이 사람이 이 캔버스를 고칠 수 있는가. 문서를 불러온 뒤에 알려 준다 */
-  setEditPermission(allowed: boolean): void
+  /**
+   * 이 사람이 이 캔버스를 고칠 수 있는가. 문서를 불러온 뒤에 알려 준다.
+   * 막을 때 reason 은 'permission'(남이 만든 로그) 또는 'round'(이전 라운드)
+   */
+  setEditPermission(allowed: boolean, reason?: 'permission' | 'round'): void
   /** 맨 앞(배열 끝)에 추가한다. 배열 순서 = z-order */
   addElement(element: CanvasElement): void
   /**
@@ -85,11 +90,11 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
       set({ ...EMPTY, document, readOnly: !editable, readOnlyReason: editable ? null : 'version' })
     },
 
-    setEditPermission: (allowed) =>
+    setEditPermission: (allowed, reason = 'permission') =>
       set(({ readOnlyReason }) => {
         // 버전 문제는 권한과 무관하게 남는다
         if (readOnlyReason === 'version') return {}
-        return { readOnly: !allowed, readOnlyReason: allowed ? null : 'permission' }
+        return { readOnly: !allowed, readOnlyReason: allowed ? null : reason }
       }),
 
     addElement: (element) => commit((elements) => [...elements, element]),
@@ -175,3 +180,10 @@ export const useHasArtwork = () => useDocumentStore(selectHasArtwork)
 export const useDocumentReadOnly = () => useDocumentStore((state) => state.readOnly)
 
 export const useReadOnlyReason = () => useDocumentStore((state) => state.readOnlyReason)
+
+/** 되돌리기·다시 실행을 지금 할 수 있는가 (캔버스 우클릭 메뉴) */
+export const useHistoryAvailability = () => {
+  const canUndo = useDocumentStore((state) => !state.readOnly && state.past.length > 0)
+  const canRedo = useDocumentStore((state) => !state.readOnly && state.future.length > 0)
+  return { canUndo, canRedo }
+}

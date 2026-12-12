@@ -51,6 +51,23 @@
   cursor: default;
 }
 
+/* 캔버스 우클릭 메뉴 (Figma B7 `context-menu` 546:1732): 이름 + 회색 단축키 */
+.withShortcut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.withShortcut > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.shortcut {
+  flex: none;
+  color: #8b8b8b;
+}
+
 .hint {
   display: block;
   margin-top: 2px;

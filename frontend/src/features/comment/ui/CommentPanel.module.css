@@ -2,6 +2,8 @@
   position: relative;
   z-index: 1;
   flex: none;
+  display: flex;
+  flex-direction: column;
   width: var(--panel-width);
   padding: 12px 0;
   overflow: hidden;
@@ -10,15 +12,13 @@
 }
 
 .account {
+  flex: none;
+  min-height: 32px;
   padding: 0 16px;
 }
 
-.avatar {
-  display: block;
-  border-radius: 50%;
-}
-
 .header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -33,6 +33,7 @@
 }
 
 .searchRow {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -68,6 +69,68 @@
   opacity: 1;
 }
 
+/* 이전 라운드 안내 (Figma `round-banner` 529:3008) */
+.banner {
+  flex: none;
+  margin: 0;
+  padding: 8px 16px;
+  background: #fafafa;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #5e5e5e;
+}
+
+/* 걸린 필터 (Figma `active-filter` 529:1987) */
+.activeFilter {
+  flex: none;
+  display: flex;
+  padding: 8px 16px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 12px;
+  background: rgb(255 160 39 / 0.12);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #2d2d2d;
+  cursor: pointer;
+}
+
+.chip:focus-visible,
+.emptyAction:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emptyAction {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--accent);
+  cursor: pointer;
+}
+
 /* Figma 우측 패널 · 3. 빈 상태 · 핀 없음 (node 529:1619) */
 .empty {
   display: flex;
@@ -82,11 +145,11 @@
   margin: 0;
   font-size: 10px;
   font-weight: 600;
-  color: var(--ink);
+  color: #2d2d2d;
 }
 
 .emptyText {
   margin: 0;
   font-size: 10px;
-  color: var(--ink-3);
+  color: #8b8b8b;
 }

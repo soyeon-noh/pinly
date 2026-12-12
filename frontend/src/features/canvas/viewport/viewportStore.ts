@@ -27,6 +27,8 @@ interface ViewportState {
   stepZoom(direction: 1 | -1): void
   /** 아트보드 전체가 보이도록 맞춘다 */
   fit(): void
+  /** 배율은 그대로 두고 stage 좌표 point 를 화면 가운데로 옮긴다 (패널에서 핀을 고를 때) */
+  centerOn(point: Point): void
   /** 드래그 팬처럼 시작·끝이 분명한 조작 */
   setNavigating(isNavigating: boolean): void
   /** 휠처럼 끝이 없는 조작. 호출마다 해제 시점을 미룬다 */
@@ -87,6 +89,13 @@ export const useViewportStore = create<ViewportState>()((set, get) => ({
     if (!containerSize || !artboardSize) return
     set({ viewport: fitToArtboard(containerSize, artboardSize) })
   },
+
+  centerOn: (point) =>
+    set((state) => {
+      const center = centerOf(state.containerSize)
+      const { scale } = state.viewport
+      return { viewport: constrain(state, { scale, x: center.x - point.x * scale, y: center.y - point.y * scale }) }
+    }),
 
   setNavigating: (isNavigating) => {
     clearTimeout(settleTimer)

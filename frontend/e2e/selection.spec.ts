@@ -121,6 +121,8 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/projects/demo/canvases/demo')
   await ready(page)
   await upload(page, 400, 300)
+  // 원고를 올리면 핀 툴로 바뀐다. 선택 툴로 돌린다
+  await page.keyboard.press('v')
 })
 
 test('이미지를 눌러 선택하고 Delete 로 지운 뒤 다시 올리면 새 원고가 된다 (교체)', async ({ page }) => {

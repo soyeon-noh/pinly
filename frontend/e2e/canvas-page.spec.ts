@@ -70,7 +70,7 @@ test('빈 캔버스에서는 그리기·이미지 단축키가 동작하지 않�
   ).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('원고가 있으면 아트보드와 툴바를 보여주고, 아직 없는 핀 툴만 비활성이다', async ({ page }) => {
+test('원고가 있으면 아트보드와 툴바를 보여주고, 핀 툴로 시작한다', async ({ page }) => {
   // when
   await page.goto('/projects/demo/canvases/sample')
 
@@ -78,8 +78,8 @@ test('원고가 있으면 아트보드와 툴바를 보여주고, 아직 없는 
   await expect(page.getByTestId('canvas-dropzone')).toHaveCount(0)
   const toolbar = page.getByRole('toolbar', { name: '캔버스 툴' })
   await expect(toolbar.getByRole('button')).toHaveCount(5)
-  await expect(toolbar.getByRole('button', { name: '선택' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(toolbar.getByRole('button', { name: '핀', exact: true })).toBeDisabled()
+  await expect(toolbar.getByRole('button', { name: '핀', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(toolbar.getByRole('button', { name: '선택' })).toHaveAttribute('aria-pressed', 'false')
   await expect(toolbar.getByRole('button', { name: '그리기', exact: true })).toBeEnabled()
   await expect(toolbar.getByRole('button', { name: '이미지', exact: true })).toBeEnabled()
   await page.waitForFunction(() => (window as PinlyDebugWindow).__pinly?.stage() != null)
