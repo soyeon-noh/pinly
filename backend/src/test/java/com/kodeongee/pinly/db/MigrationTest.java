@@ -23,9 +23,9 @@ class MigrationTest {
     void createsAllTables() {
         // given
         List<String> expected = List.of(
-                "app_user", "asset", "canvas", "comment", "feedback", "feedback_log",
-                "notification", "notification_setting", "plan", "project", "project_member",
-                "social_account", "subscription");
+                "app_user", "asset", "canvas", "comment", "feedback_log",
+                "notification", "notification_setting", "plan", "project", "project_log",
+                "project_member", "social_account", "subscription");
 
         // when
         List<String> actual = jdbcTemplate.queryForList(
@@ -67,7 +67,7 @@ class MigrationTest {
     }
 
     @Test
-    @DisplayName("피드백 상태 CHECK 제약이 정의되지 않은 값을 거부한다")
+    @DisplayName("라운드 상태 CHECK 제약이 정의되지 않은 값을 거부한다")
     void rejectsUnknownFeedbackStatus() {
         // given — FK를 타지 않도록 존재하지 않는 log_id를 넣어도 CHECK가 먼저 걸리는지가 아니라,
         // 실제 행 삽입 경로에서 거부되는지를 본다. 그래서 유효한 부모 행을 먼저 만든다.
@@ -78,13 +78,13 @@ class MigrationTest {
                 "INSERT INTO project (owner_id, name) VALUES (?::uuid, '검증용') RETURNING id::text",
                 String.class, userId);
         String logId = jdbcTemplate.queryForObject(
-                "INSERT INTO feedback_log (project_id, name) VALUES (?::uuid, '로그') RETURNING id::text",
+                "INSERT INTO project_log (project_id, name) VALUES (?::uuid, '로그') RETURNING id::text",
                 String.class, projectId);
 
         // when & then
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO feedback (log_id, content, status) VALUES (?::uuid, '내용', 'DONE')", logId))
+                "INSERT INTO feedback_log (project_log_id, name, status) VALUES (?::uuid, '라운드', 'DONE')", logId))
                 .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("ck_feedback_status");
+                .hasMessageContaining("ck_feedback_log_status");
     }
 }

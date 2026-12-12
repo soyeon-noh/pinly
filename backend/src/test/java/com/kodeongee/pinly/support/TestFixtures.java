@@ -2,6 +2,7 @@ package com.kodeongee.pinly.support;
 
 import com.kodeongee.pinly.domain.canvas.entity.Canvas;
 import com.kodeongee.pinly.domain.feedback.entity.FeedbackLog;
+import com.kodeongee.pinly.domain.feedback.entity.ProjectLog;
 import com.kodeongee.pinly.domain.project.entity.Project;
 import com.kodeongee.pinly.domain.user.entity.User;
 import java.util.concurrent.atomic.AtomicLong;
@@ -30,17 +31,27 @@ public final class TestFixtures {
                 .build();
     }
 
-    public static Canvas canvas(Project project) {
-        return Canvas.builder()
+    /** 로그(카드). 만든 사람은 프로젝트 주인 */
+    public static ProjectLog projectLog(Project project) {
+        return ProjectLog.builder()
                 .project(project)
-                .name("1page")
+                .name("피드백 로그 1")
+                .createdBy(project.getOwner())
                 .build();
     }
 
-    public static FeedbackLog feedbackLog(Project project) {
+    /** 라운드(행). 상태 없음으로 시작한다 */
+    public static FeedbackLog feedbackLog(ProjectLog projectLog) {
         return FeedbackLog.builder()
-                .project(project)
-                .name("1화 피드백")
+                .projectLog(projectLog)
+                .name("260722 라운드 1")
+                .createdBy(projectLog.getCreatedBy())
+                .build();
+    }
+
+    public static Canvas canvas(FeedbackLog feedbackLog) {
+        return Canvas.builder()
+                .feedbackLog(feedbackLog)
                 .build();
     }
 }

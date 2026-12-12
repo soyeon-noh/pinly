@@ -2,6 +2,7 @@ package com.kodeongee.pinly.domain.canvas.entity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.kodeongee.pinly.domain.feedback.entity.FeedbackLog;
 import com.kodeongee.pinly.domain.project.entity.Project;
 import com.kodeongee.pinly.domain.user.entity.User;
 import com.kodeongee.pinly.support.PostgresJpaTest;
@@ -26,12 +27,14 @@ class CanvasPersistenceTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private Project project;
+    private FeedbackLog round;
 
     @BeforeEach
     void setUp() {
         User owner = entityManager.persist(TestFixtures.user());
-        this.project = entityManager.persist(TestFixtures.project(owner));
+        Project project = entityManager.persist(TestFixtures.project(owner));
+        var projectLog = entityManager.persist(TestFixtures.projectLog(project));
+        this.round = entityManager.persist(TestFixtures.feedbackLog(projectLog));
     }
 
     /** JSONB는 {@code Map<String, Object>}로 읽히지만 중첩 값은 {@code Object}라 캐스팅이 필요하다. */
@@ -44,7 +47,7 @@ class CanvasPersistenceTest {
     @DisplayName("새 캔버스는 빈 문서(schemaVersion 1, 요소 0개)로 저장된다")
     void savesEmptyDocumentByDefault() {
         // given
-        Canvas canvas = entityManager.persist(TestFixtures.canvas(project));
+        Canvas canvas = entityManager.persist(TestFixtures.canvas(round));
 
         // when
         entityManager.flush();
@@ -72,7 +75,7 @@ class CanvasPersistenceTest {
                         "text", "여기 명암 수정 필요", "fontSize", 18, "fill", "#292C28"),
                 Map.of("id", "el_draw_c3", "type", "drawing", "x", 0, "y", 0,
                         "points", List.of(10, 20, 15, 40, 30, 55), "stroke", "#1AE46E", "tension", 0.4)));
-        Canvas canvas = Canvas.builder().project(project).name("1page").document(document).build();
+        Canvas canvas = Canvas.builder().feedbackLog(round).document(document).build();
         entityManager.persist(canvas);
 
         // when
@@ -97,7 +100,7 @@ class CanvasPersistenceTest {
                 Map.of("id", "el_img_a1", "type", "image", "s3Key", "projects/p1/canvas/a.png"),
                 Map.of("id", "el_img_a2", "type", "image", "s3Key", "projects/p1/canvas/b.png"),
                 Map.of("id", "el_txt_b1", "type", "text", "text", "메모")));
-        Canvas canvas = Canvas.builder().project(project).document(document).build();
+        Canvas canvas = Canvas.builder().feedbackLog(round).document(document).build();
         entityManager.persist(canvas);
         entityManager.flush();
         UUID canvasId = canvas.getId();
@@ -123,7 +126,7 @@ class CanvasPersistenceTest {
     @DisplayName("문서를 덮어쓰면 updated_at이 갱신된다")
     void touchesUpdatedAtOnDocumentReplace() {
         // given
-        Canvas canvas = entityManager.persist(TestFixtures.canvas(project));
+        Canvas canvas = entityManager.persist(TestFixtures.canvas(round));
         entityManager.flush();
         var savedAt = canvas.getUpdatedAt();
 

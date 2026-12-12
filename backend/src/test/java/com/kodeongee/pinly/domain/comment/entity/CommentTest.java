@@ -20,7 +20,7 @@ class CommentTest {
     void setUp() {
         this.author = TestFixtures.user();
         Project project = TestFixtures.project(author);
-        this.canvas = TestFixtures.canvas(project);
+        this.canvas = TestFixtures.canvas(TestFixtures.feedbackLog(TestFixtures.projectLog(project)));
     }
 
     @Test
