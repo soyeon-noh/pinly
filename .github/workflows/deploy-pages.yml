@@ -1,0 +1,63 @@
+# 프론트엔드 테스트 배포 (GitHub Pages)
+# main 에 프론트엔드 변경이 들어가면 빌드해 https://soyeon-noh.github.io/pinly/ 에 올린다.
+# 백엔드 없이 브라우저 목 저장소로 동작하므로, 데이터는 접속한 사람의 브라우저에만 남는다.
+name: Deploy frontend to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 새 배포가 오면 진행 중인 배포는 끝까지 두고 다음 것을 기다리게 한다
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          BASE_PATH: /pinly/
+
+      # GitHub Pages 는 SPA 주소(/pinly/projects/...)를 모른다. 없는 경로에 404.html 을 주므로
+      # index.html 을 그대로 복사해 두면 새로고침·공유 링크로 들어와도 앱이 열린다
+      - name: SPA fallback
+        run: cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
