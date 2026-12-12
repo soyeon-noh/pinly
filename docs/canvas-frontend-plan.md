@@ -24,7 +24,7 @@
 
 - `Comment`(핀)는 `resolved` 만 가진다. 상태(`수정 대기/확인 대기/확인됨`)는 **`Feedback`** 에 있다.
 - 핀 → "할 일로 열기" = `comment_id` 를 가진 `Feedback` 생성. 핀에 표시되는 상태 칩은 연결된 피드백의 상태다.
-- 상태값은 enum 그대로: `PENDING_REVISION` / `PENDING_CONFIRM` / `CONFIRMED`.
+- 상태값은 enum 그대로: `PENDING_REVIEW` / `PENDING_REVISION` / `APPROVED` (PRD 영문 라벨, 라운드에 있음).
 - 답글은 좌표가 없고 `parentId` 만 가진다 (`Comment.reply`).
 
 ---
@@ -491,8 +491,8 @@ S2 까지 마치면 S6 전까지는 화면에서 선을 지울 수 없다.
 |---|---|---|---|---|---|
 | 없음 | `null` | 상태 추가 | `#FAFAFA` (글자 `#696969`) | `#EDEDED` (글자 `#121212`) | `#D0D0D0` (글자 `#121212`) |
 | 수정 대기 | `PENDING_REVISION` | 수정 대기 | `#EF8181` | `#DE6767` | `#CA5B5B` |
-| 검토 대기 | `PENDING_CONFIRM` | 검토 대기 | `#EF9B41` | `#DE892D` | `#D07717` |
-| 컨펌 완료 | `CONFIRMED` | 컨펌 완료 | `#54CA25` | `#44B418` | `#3A9B15` |
+| 검토 대기 | `PENDING_REVIEW` | 검토 대기 | `#EF9B41` | `#DE892D` | `#D07717` |
+| 컨펌 완료 | `APPROVED` | 컨펌 완료 | `#54CA25` | `#44B418` | `#3A9B15` |
 
 칩: 8px Medium, 흰 글자, 자간 -0.16px, 패딩 2×4px, 반경 2px. 상태 메뉴 제목은 `상태 변경하기`, 해제 항목은 `상태 지우기`.
 

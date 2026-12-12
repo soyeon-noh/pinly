@@ -8,15 +8,16 @@
 
 | 항목 | 현재 백엔드 (`db-schema.md` §3-7) | 프론트가 기대하는 것 |
 |---|---|---|
-| 핀 번호 | 없음 | 캔버스마다 1부터 매기는 **고정 번호**. 지운 번호는 다시 쓰지 않는다 |
-| 읽음 | 없음 | **사람마다** 읽음·안 읽음. 응답에 지금 사용자 기준 `unread` |
+| 핀 번호 | ✅ V4 `comment.number`, `canvas.last_pin_number` | 캔버스마다 1부터 매기는 **고정 번호**. 지운 번호는 다시 쓰지 않는다 |
+| 읽음 | ✅ V4 `comment_read` (계산은 API 에서) | **사람마다** 읽음·안 읽음. 응답에 지금 사용자 기준 `unread` |
 | 해결됨 | `comment.resolved` | 그대로. **팀 전체가 함께 보는 값** |
 | 옮기기·삭제 권한 | 정해지지 않음 | 작성자와 프로젝트 마스터만 |
-| 이전 라운드 | 개념 없음 | 이전 라운드 캔버스의 핀은 읽기만 한다 |
+| 이전 라운드 | 구조는 V3 에 있음 (라운드 → 로그). 쓰기 막기는 API 에서 | 이전 라운드 캔버스의 핀은 읽기만 한다 |
 
-## 2. 스키마 변경 (새 Flyway 버전으로 추가)
+## 2. 스키마 변경 — ✅ 반영됨 (`V4__pin_number_and_read.sql`)
 
-작성된 마이그레이션은 고치지 않는다. 아래는 새 버전 하나로 묶을 수 있다.
+아래 내용대로 V4 에 반영했다. 엔티티는 `Comment.number`, `Canvas.lastPinNumber`·`issuePinNumber()`, `CommentRead`.
+남은 것은 §3 API 와 §4·§5 권한 확인(Service/Controller)이다.
 
 ### 2-1. 핀 번호
 
@@ -100,7 +101,7 @@ interface Reply { id: string; parentId: string; authorId: string; body: string; 
 
 - 피드백 로그 카드(ProjectLog)의 **가장 최신 행(FeedbackLog)이 아닌 행**의 캔버스는 이전 라운드다.
 - 이전 라운드에서는 핀 만들기·답글·수정·해결·옮기기·삭제를 하지 않는다. 열어 보기와 읽음 표시는 된다.
-- 프론트는 지금 버튼을 숨기는 것으로만 막는다. 서버에서도 막으려면 쓰기 API 에서 "캔버스가 속한 행이 카드의 최신 행인가"를 확인해 409 를 돌려준다. 3 depth 로그 구조가 확정된 뒤 정한다 (`canvas-frontend-plan.md` §8).
+- 프론트는 지금 버튼을 숨기는 것으로만 막는다. 서버에서도 막으려면 쓰기 API 에서 "캔버스가 속한 행이 카드의 최신 행인가"를 확인해 409 를 돌려준다. 구조는 A안으로 확정돼 DB에 반영됐다(V3: `canvas.feedback_log_id` → `feedback_log.project_log_id`). "최신 행" = 같은 `project_log_id` 에서 `created_at` 이 가장 늦은 라운드.
 
 ## 6. 테스트로 확인할 것
 

@@ -36,13 +36,14 @@ erDiagram
     app_user ||--o{ project : owns
     app_user ||--o{ project_member : joins
     project  ||--o{ project_member : has
-    project  ||--o{ canvas : contains
-    project  ||--o{ feedback_log : contains
+    project  ||--o{ project_log : contains
+    project_log ||--o{ feedback_log : rounds
+    feedback_log ||--|| canvas : has
     project  ||--o{ asset : owns
     canvas   ||--o{ comment : has
+    comment  ||--o{ comment_read : read_by
+    app_user ||--o{ comment_read : reads
     comment  ||--o{ comment : replies
-    feedback_log ||--o{ feedback : contains
-    comment  ||--o| feedback : linked
     app_user ||--o{ subscription : has
     plan     ||--o{ subscription : chosen_by
     app_user ||--o{ notification : receives
@@ -100,17 +101,20 @@ JWT + 소셜 로그인 병행 → 한 사용자가 여러 소셜 연동 가능.
 제약: `UNIQUE(project_id, user_id)`
 
 ### 3-5. canvas — 캔버스 (JSONB 문서)
-프로젝트 1:N 캔버스(여러 페이지 대비). 상세 구조는 `docs/canvas-schema.md`.
+라운드(`feedback_log`) 1:1 캔버스 (V3). 상세 구조는 `docs/canvas-schema.md`.
+이름은 라운드 이름을 쓰고, 프로젝트는 라운드 → 로그를 거쳐 찾는다.
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | UUID | PK | |
-| project_id | UUID | FK → project(id), NOT NULL | |
-| name | VARCHAR(255) | NULL 허용 | 페이지 이름 |
+| feedback_log_id | UUID | FK → feedback_log(id) ON DELETE CASCADE, UNIQUE, NOT NULL | 이 캔버스의 라운드 |
 | document | JSONB | NOT NULL, default 빈 문서 | 캔버스 시각 요소 |
+| last_pin_number | INTEGER | NOT NULL, default 0, CHECK ≥ 0 | 마지막으로 매긴 핀 번호 (V4). 핀을 지워도 줄지 않는다 |
 | created_at | TIMESTAMPTZ | NOT NULL, default now() | |
 | updated_at | TIMESTAMPTZ | NOT NULL, default now() | |
 
 인덱스: `GIN (document jsonb_path_ops)`
+
+엔티티는 `@DynamicUpdate` — 문서 자동저장이 오래된 엔티티로 `last_pin_number` 를 되돌리지 않게 바뀐 칸만 갱신한다.
 
 ### 3-6. asset — 업로드 이미지 메타
 캔버스 JSONB는 `s3Key`만 참조 → 실제 업로드 파일 추적·정리·용량 산정용.
@@ -135,42 +139,65 @@ JWT + 소셜 로그인 병행 → 한 사용자가 여러 소셜 연동 가능.
 | body | TEXT | NOT NULL | |
 | pos_x | DOUBLE PRECISION | NULL 허용 | 캔버스 좌표(답글은 NULL) |
 | pos_y | DOUBLE PRECISION | NULL 허용 | |
-| resolved | BOOLEAN | NOT NULL, default false | 해결됨 표시 |
+| resolved | BOOLEAN | NOT NULL, default false | 해결됨 표시. **팀 공유** |
+| number | INTEGER | 핀만 NOT NULL, 답글은 NULL (`ck_comment_number`) | 캔버스 안의 고정 번호 #1, #2… (V4). 지운 번호는 다시 쓰지 않는다 |
 | created_at | TIMESTAMPTZ | NOT NULL, default now() | |
 | updated_at | TIMESTAMPTZ | NOT NULL, default now() | |
 
-인덱스: `(canvas_id)`, `(parent_id)`
+인덱스: `(canvas_id)`, `(parent_id)`, `UNIQUE (canvas_id, number) WHERE number IS NOT NULL`
 
-> 프론트가 먼저 만든 핀 번호(`number`, `canvas.last_pin_number`)와 사람마다의 읽음(`comment_read`)은 아직 이 스키마에 없다. 추가할 내용은 `docs/pin-backend-handoff.md` §2.
+번호 매기기: 캔버스를 `PESSIMISTIC_WRITE` 로 읽고 `Comment.pin(...)` 이 `canvas.issuePinNumber()` 로 카운터를 올린다. `MAX(number) + 1` 은 쓰지 않는다 (마지막 핀을 지우면 번호를 다시 쓰게 된다).
 
-### 3-8. feedback_log — 피드백 로그(보드)
-"로그 이름 수정" 대상. 프로젝트 1:N 로그.
+### 3-7-1. comment_read — 핀 읽음 (사람마다)
+읽음은 사람마다 다르다 (V4). 핀(최상위 코멘트)에만 만든다.
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| user_id | UUID | PK, FK → app_user(id) ON DELETE CASCADE | |
+| comment_id | UUID | PK, FK → comment(id) ON DELETE CASCADE | 핀 |
+| read_at | TIMESTAMPTZ | NULL 허용 | 마지막으로 읽은 시각. NULL = "안 읽음으로 표시"를 골랐다 |
+
+인덱스: `(comment_id)`
+
+안 읽음 계산 (`docs/pin-backend-handoff.md` §2-2): `read_at IS NULL` 이면 안 읽음. 아니면 그 핀에서 **다른 사람**의 마지막 핀·답글 작성 시각과 비교한다 — 다른 사람 활동이 없으면 읽음, 행이 없거나 `read_at` 이 더 이르면 안 읽음. 본문 수정·해결·옮기기는 활동이 아니다.
+
+> **구조 (PRD A안, V3)**: 프로젝트 → 로그(`project_log`, 왼쪽 패널의 카드) → 피드백(`feedback_log`, 라운드, 패널의 행) → 핀.
+> 상태와 캔버스는 라운드에 있다. 핀을 할 일로 여는 기능(옛 `feedback` 테이블)은 MVP 제외라 V3에서 지웠다.
+> 나중에 B안(카드 하나 = 라운드 하나, 상태는 로그에)을 A/B 테스트할 수 있지만 기준은 A안이다.
+
+### 3-8. project_log — 로그 (카드)
+하나의 작업물 단위(예: "Scene 3 background"). 프로젝트 1:N 로그. 프로젝트를 만들면 하나 생긴다(앱 규칙).
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | UUID | PK | |
 | project_id | UUID | FK → project(id), NOT NULL | |
-| name | VARCHAR(255) | NOT NULL | 로그 이름(수정 가능) |
+| name | VARCHAR(255) | NOT NULL | 로그 이름(수정 가능). 기본값 `피드백 로그 N` |
+| created_by | UUID | FK → app_user(id) ON DELETE SET NULL, NULL 허용 | 만든 사람. 이 사람과 프로젝트 마스터만 이름을 고치고 라운드를 더한다. 탈퇴해도 팀 기록은 남긴다 |
 | created_at | TIMESTAMPTZ | NOT NULL, default now() | |
 | updated_at | TIMESTAMPTZ | NOT NULL, default now() | |
 
-### 3-9. feedback — 피드백 항목
-로그에 속한 개별 피드백. 캔버스 코멘트와 선택적으로 연결("할 일로 열기").
+인덱스: `(project_id)`
+
+### 3-9. feedback_log — 피드백 (라운드, 행)
+로그 안의 라운드 하나(예: "260722 라운드 2"). 이미지 1장이 놓인 캔버스 하나와 그 위의 핀들을 갖는다.
+카드의 최신 라운드가 아니면 캔버스와 핀은 보기만 한다 (`docs/pin-backend-handoff.md` §4).
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | UUID | PK | |
-| log_id | UUID | FK → feedback_log(id), NOT NULL | |
-| comment_id | UUID | FK → comment(id) ON DELETE SET NULL, NULL 허용 | 연결된 코멘트 |
-| content | TEXT | NOT NULL | |
-| status | VARCHAR(20) | NOT NULL, default 'PENDING_REVISION' | 아래 상태값 |
+| project_log_id | UUID | FK → project_log(id), NOT NULL | |
+| name | VARCHAR(255) | NOT NULL | 기본값 `날짜 라운드 N` (예: `260722 라운드 2`) |
+| status | VARCHAR(20) | NULL 허용 | NULL = 상태 없음(상태 추가). 아래 상태값 |
+| created_by | UUID | FK → app_user(id) ON DELETE SET NULL, NULL 허용 | 만든 사람. 이 사람과 프로젝트 마스터만 이름과 캔버스를 고친다 |
 | created_at | TIMESTAMPTZ | NOT NULL, default now() | |
 | updated_at | TIMESTAMPTZ | NOT NULL, default now() | |
 
-status 값(CHECK 제약):
-- `PENDING_REVISION` — 수정 대기
-- `PENDING_CONFIRM` — 확인 대기
-- `CONFIRMED` — 확인됨
+status 값(CHECK `ck_feedback_log_status`, PRD 5.2). 사람이 직접 바꾸고 핀을 모두 해결해도 바뀌지 않는다. 메뉴 순서대로:
+- `PENDING_REVIEW` — 검토 대기 (업로드됐고 리더가 아직 보지 않음)
+- `PENDING_REVISION` — 수정 대기 (피드백이 남아 있고 수정 필요)
+- `APPROVED` — 컨펌 완료 (리더가 승인)
 
-인덱스: `(log_id)`, `(status)`
+값 이름은 PRD 5.2 의 영문 라벨(Pending review / Pending revision / Approved)을 따른다.
+
+인덱스: `(project_log_id)`
 
 ### 3-10. plan — 구독 요금제 카탈로그
 | 컬럼 | 타입 | 제약 | 설명 |
@@ -203,7 +230,7 @@ status 값(CHECK 제약):
 | id | UUID | PK | |
 | user_id | UUID | FK → app_user(id), NOT NULL | 수신자 |
 | project_id | UUID | FK → project(id) ON DELETE CASCADE, NULL 허용 | 프로젝트 알림이면 |
-| type | VARCHAR(40) | NOT NULL | `COMMENT_ADDED` / `FEEDBACK_STATUS` 등 |
+| type | VARCHAR(40) | NOT NULL | `COMMENT_ADDED` / `FEEDBACK_STATUS`(라운드 상태 변경) 등 |
 | payload | JSONB | NOT NULL, default '{}' | 알림별 데이터 |
 | is_read | BOOLEAN | NOT NULL, default false | |
 | created_at | TIMESTAMPTZ | NOT NULL, default now() | |
@@ -237,7 +264,9 @@ status 값(CHECK 제약):
 - [x] 로컬 PostgreSQL에 `V1` 마이그레이션 적용 성공 — Testcontainers(`postgres:16-alpine`)로 `MigrationTest`에서 검증
 - [x] 모든 FK/UNIQUE/CHECK 제약 반영
 - [x] JSONB 컬럼(canvas.document, plan.features, notification.payload, notification_setting.preferences) 매핑 확인 — `CanvasPersistenceTest`에서 중첩 구조 왕복 및 JSONB 연산자 조회 검증
-- [x] enum 값과 CHECK 제약이 일치 — `FeedbackPersistenceTest`가 `FeedbackStatus.values()`를 전부 삽입해 확인
+- [x] enum 값과 CHECK 제약이 일치 — `FeedbackLogPersistenceTest`가 `FeedbackStatus.values()`를 전부 삽입해 확인
+- [x] V3 데이터 이전 — `RoundStructureMigrationTest`가 V2 구조의 보드·캔버스·핀을 넣고 V3 적용 후 카드·라운드로 옮겨졌는지 확인
+- [x] V4 핀 번호 — `PinNumberMigrationTest`(기존 핀 번호 채우기), `CommentPersistenceTest`(지운 번호 재사용 금지, 자동저장이 카운터를 되돌리지 않음, 제약, 읽음 저장·삭제 연쇄)
 - [x] 엔티티 컴파일 및 애플리케이션 부팅 성공 — `spring.jpa.hibernate.ddl-auto=validate`로 스키마 불일치 시 부팅 실패
 
 > 이후 스키마 변경은 **작성된 마이그레이션을 고치지 않고 새 버전(`V3__...`)을 추가**한다.

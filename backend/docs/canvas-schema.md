@@ -144,13 +144,13 @@ react-konva 렌더링 모델과 1:1로 대응하도록 설계함.
 
 ## 5. DB 테이블
 
-캔버스 문서를 담는 관계형 골격. (프로젝트 1 : N 캔버스 — 여러 페이지 대비)
+캔버스 문서를 담는 관계형 골격. 라운드(`feedback_log`) 1 : 1 캔버스 (V3, `db-schema.md` §3-5).
 
 ```sql
 CREATE TABLE canvas (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  project_id  UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
-  name        VARCHAR(255),
+  feedback_log_id UUID NOT NULL UNIQUE REFERENCES feedback_log(id) ON DELETE CASCADE,
+  last_pin_number INTEGER NOT NULL DEFAULT 0,  -- 핀 번호 카운터 (V4). 지운 번호를 다시 쓰지 않는다
   document    JSONB NOT NULL DEFAULT
               '{"schemaVersion":1,"stage":{"width":1920,"height":1080,"background":"#FFFFFF"},"elements":[]}'::jsonb,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -178,7 +178,7 @@ CREATE TABLE comment (
 );
 ```
 
-> 코멘트 ↔ 피드백 로그(수정 대기/확인 대기/확인됨) 연동은 별도 `feedback` 테이블에서 `comment_id`를 참조하는 방식으로 확장.
+> 핀과 할 일의 연동은 MVP 제외다 (PRD 3장). 상태는 핀이 아니라 라운드(`feedback_log.status`)에 있다.
 
 ---
 
