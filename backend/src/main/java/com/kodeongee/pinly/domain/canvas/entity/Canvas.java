@@ -1,6 +1,6 @@
 package com.kodeongee.pinly.domain.canvas.entity;
 
-import com.kodeongee.pinly.domain.project.entity.Project;
+import com.kodeongee.pinly.domain.feedback.entity.FeedbackLog;
 import com.kodeongee.pinly.global.entity.BaseTimeEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,7 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,7 +23,10 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * 캔버스 — 프로젝트의 작업 공간. 시각 요소를 JSONB 문서 한 덩어리로 저장한다.
+ * 캔버스 — 라운드({@link FeedbackLog}) 하나의 작업 공간. 시각 요소를 JSONB 문서 한 덩어리로 저장한다.
+ *
+ * <p>라운드와 1:1 이다. 라운드를 지우면 캔버스와 핀도 함께 지워진다({@code ON DELETE CASCADE}).
+ * 이름은 라운드 이름을 쓰고, 프로젝트는 라운드 → 로그를 거쳐 찾는다.
  *
  * <p>문서 구조는 {@code docs/canvas-schema.md} 참고. 요약하면
  * {@code {schemaVersion, stage:{width,height,background}, elements:[...]}} 이고,
@@ -49,21 +52,17 @@ public class Canvas extends BaseTimeEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "project_id", nullable = false)
-    private Project project;
-
-    @Column(length = 255)
-    private String name;
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "feedback_log_id", nullable = false, unique = true)
+    private FeedbackLog feedbackLog;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")
     private Map<String, Object> document;
 
     @Builder
-    private Canvas(Project project, String name, Map<String, Object> document) {
-        this.project = project;
-        this.name = name;
+    private Canvas(FeedbackLog feedbackLog, Map<String, Object> document) {
+        this.feedbackLog = feedbackLog;
         this.document = document == null ? emptyDocument() : document;
     }
 
@@ -88,10 +87,5 @@ public class Canvas extends BaseTimeEntity {
      */
     public void replaceDocument(Map<String, Object> document) {
         this.document = document;
-    }
-
-    /** 캔버스(페이지) 이름을 변경한다. */
-    public void rename(String name) {
-        this.name = name;
     }
 }

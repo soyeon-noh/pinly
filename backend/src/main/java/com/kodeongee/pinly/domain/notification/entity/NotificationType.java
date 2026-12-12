@@ -14,7 +14,7 @@ public enum NotificationType {
     /** 코멘트에 답글이 달림. */
     COMMENT_REPLIED,
 
-    /** 피드백 상태가 바뀜. */
+    /** 라운드(피드백) 상태가 바뀜. */
     FEEDBACK_STATUS,
 
     /** 프로젝트에 초대됨. */
