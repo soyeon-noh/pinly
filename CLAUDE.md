@@ -59,6 +59,7 @@ npm --prefix frontend run lint        # oxlint
     - 두 번째 이후 이미지(참고 자료)나 다른 요소가 판 밖으로 나가도 판을 늘리지 않는다.
     - **사용자가 직접 크기를 바꾸는 UI는 이후 과제.** 크기는 문서 JSONB 값이라 DB 마이그레이션은 필요 없다.
 - **Comment(Pin)**: 캔버스 특정 좌표에 붙는 피드백. 답글 트리, 해결됨 상태를 가짐.
+    - 캔버스마다 고정 번호(#1, #2…)가 붙고 지운 번호는 다시 쓰지 않는다. **해결됨은 팀 공유, 읽음은 사람마다.** 옮기기·스레드 삭제는 작성자와 프로젝트 마스터만. 이전 라운드(카드의 최신 행이 아닌 행)의 캔버스는 핀까지 보기만 한다. 백엔드 반영 사항은 `docs/pin-backend-handoff.md`
 - **ProjectLog / FeedbackLog (3 depth, 프론트 목 기준)**: Project → ProjectLog(장면 묶음, 패널의 카드) → FeedbackLog(라운드, 패널의 행). **상태와 캔버스는 FeedbackLog에 있다.** 상태 = `없음 | 수정 대기 | 검토 대기 | 컨펌 완료`. 프로젝트를 만들면 로그가 자동으로 1개 생기므로 로그가 없는 경우는 없다. 2 depth 안도 검토 중이라 DB는 구조 확정 후 바꾼다.
 - **Feedback(Log item)**: 핀과 연결된 할 일 항목. 3 depth 구조에서 유지할지는 핀 구현 후 결정한다 (`docs/canvas-frontend-plan.md` §8).
 - **Plan / Subscription**: Free / 유료 플랜. 예: 무료 플랜은 프로젝트 3개 제한(정식 출시 시).
@@ -149,3 +150,4 @@ com.kodeongee.pinly
 | 캔버스 스파이크 결과 | `docs/canvas-spike/README.md` |
 | 캔버스 프로파일링 절차 | `docs/canvas-spike/profiling.md` |
 | 캔버스 프론트 구현 계획 | `docs/canvas-frontend-plan.md` |
+| 핀 백엔드 인계 (번호·읽음·권한) | `docs/pin-backend-handoff.md` |

@@ -141,6 +141,8 @@ JWT + 소셜 로그인 병행 → 한 사용자가 여러 소셜 연동 가능.
 
 인덱스: `(canvas_id)`, `(parent_id)`
 
+> 프론트가 먼저 만든 핀 번호(`number`, `canvas.last_pin_number`)와 사람마다의 읽음(`comment_read`)은 아직 이 스키마에 없다. 추가할 내용은 `docs/pin-backend-handoff.md` §2.
+
 ### 3-8. feedback_log — 피드백 로그(보드)
 "로그 이름 수정" 대상. 프로젝트 1:N 로그.
 | 컬럼 | 타입 | 제약 | 설명 |
