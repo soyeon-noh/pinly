@@ -16,8 +16,8 @@
   --panel-width: 240px;
   --floating-shadow: 0 4px 7px rgb(0 0 0 / 0.05);
 
-  /* 한글은 Inter 에 없어 Pretendard 로 표시된다 */
-  font-family: 'Inter Variable', 'Pretendard Variable', -apple-system, BlinkMacSystemFont,
+  /* 한글·영문·숫자 모두 Pretendard 하나로 쓴다 */
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', system-ui, sans-serif;
   line-height: 1.4;
   color: var(--ink);
@@ -44,6 +44,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea,
+select {
   font: inherit;
 }
