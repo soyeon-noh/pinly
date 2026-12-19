@@ -271,6 +271,33 @@ test.describe('프로젝트 마스터(호떡)', () => {
   })
 })
 
+test('핀이 없는 캔버스에서도 검색창·필터를 누르면 반응한다. 검색어를 쳐도 툴 단축키가 먹지 않는다', async ({ page }) => {
+  // given — 핀이 하나도 없는 데모 캔버스
+  await page.goto('/projects/demo/canvases/demo')
+  await expect(pinPanel(page)).toContainText('아직 핀이 없어요')
+  const search = pinPanel(page).getByRole('searchbox', { name: '핀 검색' })
+  const pressedTool = () => toolbar(page).locator('button[aria-pressed="true"]').getAttribute('aria-label')
+  const toolBefore = await pressedTool()
+
+  // when
+  await search.click()
+  await page.keyboard.type('vdh')
+
+  // then — 입력창이 포커스를 받아 글자가 들어가고, 단축키(선택·그리기·손)로 툴이 바뀌지 않는다
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('vdh')
+  expect(await pressedTool()).toBe(toolBefore)
+  await expect(pinPanel(page)).toContainText('아직 핀이 없어요')
+
+  // when — Esc 로 검색어를 지우고, 필터를 연다
+  await page.keyboard.press('Escape')
+  await expect(search).toHaveValue('')
+  await pinPanel(page).getByRole('button', { name: '핀 필터' }).click()
+
+  // then
+  await expect(page.getByRole('menu', { name: '필터' })).toBeVisible()
+})
+
 test('이전 라운드는 보기만 한다 — 안내 띠, 회색 핀, 핀·그리기·이미지 툴 비활성, 스레드에 입력창 없음', async ({ page }) => {
   // when
   await page.goto('/projects/demo/canvases/sample-round-1')
