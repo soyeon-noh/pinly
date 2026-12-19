@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { finalizeStroke, simplifyPoints, stageStrokeWidth } from './stroke'
+import { finalizeStroke, manuscriptStrokeWidth, simplifyPoints } from './stroke'
 
 const style = { stroke: '#F03E3E', strokeWidth: 4 }
 
@@ -7,23 +7,23 @@ const style = { stroke: '#F03E3E', strokeWidth: 4 }
 const absolute = (element: { x: number; y: number; points: number[] }) =>
   element.points.map((v, i) => (i % 2 === 0 ? v + element.x : v + element.y))
 
-describe('stageStrokeWidth', () => {
-  it('화면 굵기를 배율로 나눠 원고 px 로 바꾼다', () => {
+describe('manuscriptStrokeWidth', () => {
+  it('기준 폭(900px)보다 넓은 원고는 폭에 비례해 굵어진다', () => {
     // given / when / then
-    expect(stageStrokeWidth(4, 1)).toBe(4)
-    expect(stageStrokeWidth(4, 0.4)).toBe(10)
-    expect(stageStrokeWidth(12, 2)).toBe(6)
+    expect(manuscriptStrokeWidth(4, 900)).toBe(4)
+    expect(manuscriptStrokeWidth(4, 1800)).toBe(8)
+    expect(manuscriptStrokeWidth(12, 2700)).toBe(36)
   })
 
   it('소수 둘째 자리까지 반올림한다', () => {
     // given / when / then
-    expect(stageStrokeWidth(4, 0.3)).toBe(13.33)
+    expect(manuscriptStrokeWidth(4, 1920)).toBe(8.53)
   })
 
-  it('배율이 0 이하이거나 숫자가 아니면 화면 굵기를 그대로 쓴다', () => {
+  it('기준 폭보다 좁은 원고는 줄이지 않고, 폭이 숫자가 아니면 프리셋 그대로 쓴다', () => {
     // given / when / then
-    expect(stageStrokeWidth(4, 0)).toBe(4)
-    expect(stageStrokeWidth(4, Number.NaN)).toBe(4)
+    expect(manuscriptStrokeWidth(4, 600)).toBe(4)
+    expect(manuscriptStrokeWidth(4, Number.NaN)).toBe(4)
   })
 })
 

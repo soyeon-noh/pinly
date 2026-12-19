@@ -10,12 +10,21 @@ export const STROKE_SHAPE = {
 } as const satisfies Pick<DrawingElement, 'lineCap' | 'lineJoin' | 'tension' | 'closed'>
 
 /**
- * 화면에서 보일 펜 굵기(screen px)를 지금 배율에서의 원고(stage) px 로 바꾼다. 소수 둘째 자리까지.
- * 원고 크기·확대 배율과 상관없이 그릴 때 보이는 굵기가 같다. 확대해 그은 선은 원고 기준으로 가늘어진다.
+ * 펜 굵기의 기준 원고 폭 (stage px). 노트북 창에서 원고 영역의 가로 폭쯤이다.
+ * 이보다 넓은 원고는 그만큼 굵게 그려, 원고를 이 폭에 맞춰 보면 프리셋 굵기(4·12px)로 보인다.
  */
-export function stageStrokeWidth(screenWidth: number, scale: number): number {
-  if (!(scale > 0)) return screenWidth
-  return Math.round((screenWidth / scale) * 100) / 100
+export const PEN_REFERENCE_WIDTH = 900
+
+/**
+ * 펜 프리셋 굵기를 원고 폭에 비례한 원고(stage) px 로 바꾼다. 소수 둘째 자리까지.
+ * - 확대 배율과 상관없다 — 같은 원고에서는 언제 어떤 배율로 그어도 같은 굵기 (Photoshop·클립 스튜디오·Figma 처럼)
+ * - 원고가 클수록 굵다 — 큰 원고를 축소해 보면 선이 실선 한 줄처럼 얇아지던 문제를 막는다
+ * - 가로 폭만 본다 — 웹툰은 가로 폭에 맞춰 읽으니, 세로로 긴 컷도 폭이 같으면 같은 굵기
+ * - 기준 폭보다 좁은 원고는 줄이지 않는다 — 작은 원고는 배율 1 로 보이므로 프리셋 그대로가 맞다
+ */
+export function manuscriptStrokeWidth(presetWidth: number, manuscriptWidth: number): number {
+  const ratio = Number.isFinite(manuscriptWidth) ? Math.max(manuscriptWidth / PEN_REFERENCE_WIDTH, 1) : 1
+  return Math.round(presetWidth * ratio * 100) / 100
 }
 
 /** 단순화 허용 오차 (stage px). 이보다 덜 벗어나는 점은 버린다 */

@@ -16,8 +16,9 @@ export const STROKE_COLORS = [
 ] as const
 
 /**
- * 펜 굵기 2종. **화면 px** 이다 — 그리는 순간의 배율로 나눠 원고(stage) px 로 저장한다 (`stageStrokeWidth`).
- * 원고 px 로 고정하면 큰 원고를 축소해 볼 때 선이 실선 한 줄처럼 얇아져서 바꿨다 (12/19 사용자 피드백).
+ * 펜 굵기 2종. 기준 폭(900px) 원고에서의 원고 px 이고, 더 넓은 원고는 폭에 비례해 굵어진다
+ * (`manuscriptStrokeWidth`). 고정 px 이면 큰 원고에서 너무 얇았고(12/19 피드백), 화면 기준이면
+ * 그린 배율마다 굵기가 달라 지저분해서(12/19 사용자 결정) 원고 비례 고정으로 정했다.
  */
 export const STROKE_WIDTHS = [
   { label: '얇게', value: 4 },
