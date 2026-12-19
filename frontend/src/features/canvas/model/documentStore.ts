@@ -102,8 +102,14 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
     addImage: (image, center) => {
       const id = newElementId()
       const before = get().document
+      const isManuscript = before !== null && !selectHasArtwork({ document: before })
       commitDocument((document) => addImageToDocument(document, image, center, id))
-      return get().document !== before ? id : null
+      const added = get().document !== before
+      // 원고(첫 이미지)는 되돌리기 기록을 새로 시작한다 — 파일을 연 것처럼. 핀은 되돌리기 기록에 없어
+      // 원고를 올리고 핀만 찍은 뒤 ⌘Z 를 누르면 원고가 빠지고 아트보드가 빈 캔버스 크기로 돌아가
+      // 핀까지 모두 사라진 것처럼 보였다(12/20 피드백). 원고는 선택해 Delete 로만 뺀다
+      if (added && isManuscript) set({ past: [], future: [] })
+      return added ? id : null
     },
 
     updateElement: (id, patch) =>

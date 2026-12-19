@@ -350,17 +350,27 @@ test('PNG·JPG 가 아니거나 20MB 를 넘는 파일은 툴바 위 토스트�
   await expect(toast).toHaveCount(0, { timeout: 7000 })
 })
 
-test('첫 업로드를 되돌리면 빈 캔버스로 돌아간다', async ({ page }) => {
-  // given
-  await uploadFromDropzone(page, await png(page, 300, 300))
+test('원고를 올리고 핀을 찍은 뒤 ⌘Z 를 눌러도 원고와 핀이 사라지지 않는다', async ({ page }) => {
+  // given — 원고를 올리고 핀 하나를 남긴다
+  await uploadFromDropzone(page, await png(page, 1200, 800))
   await expect(page.getByTestId('canvas-dropzone')).toHaveCount(0)
+  const stage = (await page.getByTestId('canvas-stage').boundingBox())!
+  await page.keyboard.press('p')
+  await page.mouse.click(stage.x + stage.width * 0.5, stage.y + stage.height * 0.5)
+  await page.keyboard.type('여기 고쳐 주세요')
+  await page.keyboard.press('Enter')
+  const pin = page.getByRole('main').getByRole('button', { name: /^핀 #1( |$)/ })
+  await expect(pin).toBeVisible()
+  await page.keyboard.press('Escape')
 
   // when
   await page.keyboard.press('Control+KeyZ')
 
-  // then
-  await expect(page.getByTestId('canvas-dropzone')).toBeVisible()
-  expect((await doc(page)).stage).toMatchObject({ width: 1920, height: 1080 })
+  // then — 원고 업로드는 되돌리기 기록에 없다
+  await expect(page.getByTestId('canvas-dropzone')).toHaveCount(0)
+  expect((await doc(page)).stage).toMatchObject({ width: 1200, height: 800 })
+  expect(await images(page)).toHaveLength(1)
+  await expect(pin).toBeVisible()
 })
 
 test('카드 썸네일에 최신 행의 원고가 보이고, 새 라운드는 빈 캔버스로 시작한다', async ({ page }) => {
