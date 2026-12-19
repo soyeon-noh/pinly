@@ -1,5 +1,8 @@
 .toolbar {
   position: absolute;
+  /* 툴바 위에 뜨는 것들(.aboveToolbar, z 2)과 같은 층. 툴바가 DOM 에서 뒤라 위에 그려져, 툴팁이 핀 안내·토스트·
+     펜 설정에 가려지지 않는다 (12/20). 파일을 끌 때 오버레이(z 3)보다는 아래 */
+  z-index: 2;
   bottom: 32px;
   left: 50%;
   transform: translateX(-50%);
