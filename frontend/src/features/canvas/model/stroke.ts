@@ -9,6 +9,15 @@ export const STROKE_SHAPE = {
   closed: false,
 } as const satisfies Pick<DrawingElement, 'lineCap' | 'lineJoin' | 'tension' | 'closed'>
 
+/**
+ * 화면에서 보일 펜 굵기(screen px)를 지금 배율에서의 원고(stage) px 로 바꾼다. 소수 둘째 자리까지.
+ * 원고 크기·확대 배율과 상관없이 그릴 때 보이는 굵기가 같다. 확대해 그은 선은 원고 기준으로 가늘어진다.
+ */
+export function stageStrokeWidth(screenWidth: number, scale: number): number {
+  if (!(scale > 0)) return screenWidth
+  return Math.round((screenWidth / scale) * 100) / 100
+}
+
 /** 단순화 허용 오차 (stage px). 이보다 덜 벗어나는 점은 버린다 */
 export const SIMPLIFY_EPSILON = 0.75
 

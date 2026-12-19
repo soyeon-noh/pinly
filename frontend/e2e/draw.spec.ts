@@ -79,7 +79,9 @@ test('펜으로 드래그하면 정수 좌표의 선 하나가 문서에 생기�
   // then
   const [line, ...rest] = await elements(page)
   expect(rest).toHaveLength(0)
-  expect(line).toMatchObject({ type: 'drawing', stroke: '#EF4444', strokeWidth: 4 })
+  expect(line).toMatchObject({ type: 'drawing', stroke: '#EF4444' })
+  // 기본 "얇게" = 화면 4px. 지금 배율로 나눈 원고 px 로 저장된다
+  expect(line.strokeWidth).toBeCloseTo(4 / (await viewport(page)).scale, 1)
   expect([line.x, line.y, ...line.points].every(Number.isInteger)).toBe(true)
   expect(Math.abs(line.x + line.points[0] - expectedStart.x)).toBeLessThanOrEqual(1)
   expect(Math.abs(line.y + line.points[1] - expectedStart.y)).toBeLessThanOrEqual(1)
@@ -127,7 +129,8 @@ test('펜 설정은 그리기 툴일 때만 보이고, 굵기 2종·색 8개 중
   // then
   await expect(picker.getByRole('button', { name: '초록' })).toHaveAttribute('aria-pressed', 'true')
   const [line] = await elements(page)
-  expect(line).toMatchObject({ stroke: '#00AA3E', strokeWidth: 12 })
+  expect(line).toMatchObject({ stroke: '#00AA3E' })
+  expect(line.strokeWidth).toBeCloseTo(12 / (await viewport(page)).scale, 1)
 
   await page.keyboard.press('v')
   await expect(picker).toBeHidden()
@@ -215,6 +218,29 @@ test('클릭만 하면 점이 찍힌다', async ({ page }) => {
   // then
   const [dot] = await elements(page)
   expect(dot.points).toEqual([0, 0, 0, 0])
+})
+
+test('굵기는 화면 기준이다 — 확대 배율이 달라도 그릴 때 보이는 굵기가 같다', async ({ page }) => {
+  // given — 지금 배율에서 한 줄
+  await page.keyboard.press('d')
+  await drawLine(page, await at(page, 0.3, 0.4), await at(page, 0.6, 0.4))
+  const before = (await viewport(page)).scale
+
+  // when — 2배 가까이 확대하고 한 줄 더
+  const center = await at(page, 0.5, 0.5)
+  await page.mouse.move(center.x, center.y)
+  await page.keyboard.down('Control')
+  for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -120)
+  await page.keyboard.up('Control')
+  await expect.poll(async () => (await viewport(page)).scale).toBeGreaterThan(before * 1.5)
+  const after = (await viewport(page)).scale
+  await drawLine(page, await at(page, 0.3, 0.6), await at(page, 0.6, 0.6))
+
+  // then — 화면 굵기(원고 굵기 × 배율)는 둘 다 4px, 원고 굵기는 확대한 쪽이 가늘다
+  const [first, second] = await elements(page)
+  expect(first.strokeWidth * before).toBeCloseTo(4, 1)
+  expect(second.strokeWidth * after).toBeCloseTo(4, 1)
+  expect(second.strokeWidth).toBeLessThan(first.strokeWidth)
 })
 
 test('10% 로 축소해도 얇은 선을 집을 수 있게 히트 폭을 화면 기준으로 맞춘다', async ({ page }) => {
