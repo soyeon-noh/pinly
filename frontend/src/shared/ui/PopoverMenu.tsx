@@ -15,7 +15,7 @@ export interface MenuPoint {
 interface PopoverMenuProps {
   /** 메뉴를 붙일 요소. point 가 없을 때 위치를 여기서 잡는다 */
   anchorRef?: RefObject<HTMLElement | null>
-  /** 우클릭 메뉴처럼 포인터 자리에 띄울 때 */
+  /** 우클릭 메뉴처럼 정해진 화면 좌표에 띄울 때. anchorRef 와 함께 주면 자리는 point, 바깥 클릭·포커스 복귀는 anchorRef 기준 */
   point?: MenuPoint
   /** 메뉴 위의 제목. 없으면 label 로 접근성 이름만 준다 */
   title?: string
