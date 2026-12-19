@@ -13,6 +13,10 @@ const drawingCount = (page: Page) =>
 
 const saveStatus = (page: Page) => page.getByTestId('save-status')
 
+/** 저장됨·저장 중은 화면에 보이지 않고 data-status 로만 남는다 */
+const expectSaveStatus = (page: Page, status: 'saved' | 'pending') =>
+  expect(saveStatus(page)).toHaveAttribute('data-status', status)
+
 async function ready(page: Page) {
   await page.waitForFunction(() => (window as PinlyDebugWindow).__pinly?.stage() != null)
 }
@@ -34,14 +38,17 @@ test.beforeEach(async ({ page }) => {
 
 test('선을 그리면 잠시 뒤 저장되고 새로고침해도 복원된다 (Phase 3 완료 기준)', async ({ page }) => {
   // given
-  await expect(saveStatus(page)).toHaveText('저장됨')
+  await expectSaveStatus(page, 'saved')
 
   // when
   await drawLine(page)
 
-  // then
-  await expect(saveStatus(page)).toHaveText('저장 중…')
-  await expect(saveStatus(page)).toHaveText('저장됨')
+  // then — 자동저장은 조용히 끝난다. 저장 표시는 화면에 나오지 않는다
+  await expectSaveStatus(page, 'pending')
+  await expect(saveStatus(page)).toBeHidden()
+  await expectSaveStatus(page, 'saved')
+  await expect(saveStatus(page)).toBeHidden()
+  await expect(page.getByText(/저장됨|저장 중/)).toHaveCount(0)
 
   // when
   await page.reload()
@@ -107,7 +114,7 @@ test('⌘/Ctrl+Z 로 한 획씩 되돌리고 ⇧ 를 더해 다시 하며, 그 �
 test('저장 후 뷰포트와 되돌리기 기록이 초기화되지 않는다', async ({ page }) => {
   // given
   await drawLine(page)
-  await expect(saveStatus(page)).toHaveText('저장됨')
+  await expectSaveStatus(page, 'saved')
 
   // when
   await page.keyboard.press('Control+KeyZ')
@@ -130,14 +137,15 @@ test('저장에 실패하면 알려 주고 Retry 로 다시 저장한다', async
   await drawLine(page)
 
   // then
-  await expect(saveStatus(page)).toContainText('저장하지 못했어요')
+  await expect(page.getByRole('alert')).toContainText('저장하지 못했어요')
 
   // when
   await page.evaluate(() => (window as unknown as { restoreStorage(): void }).restoreStorage())
   await page.getByRole('button', { name: '다시 시도' }).click()
 
-  // then
-  await expect(saveStatus(page)).toHaveText('저장됨')
+  // then — 저장되면 배너가 사라진다
+  await expectSaveStatus(page, 'saved')
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await page.reload()
   await ready(page)
   expect(await drawingCount(page)).toBe(1)
@@ -151,7 +159,7 @@ test('다른 탭이 먼저 저장하면 덮어쓰지 않고 안내하며, Reload
 
   // when — 두 번째 탭이 먼저 저장하고, 첫 탭은 옛 기준으로 저장한다
   await drawLine(other)
-  await expect(saveStatus(other)).toHaveText('저장됨')
+  await expectSaveStatus(other, 'saved')
   await page.bringToFront()
   await drawLine(page)
   await drawLine(page, 40)

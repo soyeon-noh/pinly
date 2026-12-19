@@ -2,10 +2,10 @@ import { useReadOnlyReason } from '../model/documentStore'
 import { useAutosave } from './useAutosave'
 import styles from './CanvasSaveStatus.module.css'
 
-const STATUS_LABEL = { saved: '저장됨', pending: '저장 중…', failed: '저장하지 못했어요' } as const
-
 /**
- * 자동저장을 돌리고 그 상태를 캔버스 위에 보여준다. 시안이 없는 임시 모양이다.
+ * 자동저장을 돌리고, 사람이 알아야 할 때만 캔버스 위에 알린다. 시안에는 저장 표시가 없다.
+ * - 저장됨·저장 중: 자동저장이라 알릴 필요가 없어 보이지 않는다 (Figma·Google Docs 처럼 평소엔 조용히)
+ * - 저장 실패·충돌·보기만 가능: 모른 채 작업하면 변경을 잃으니 배너로 알린다
  * 상태가 바뀌어도 스테이지가 다시 그려지지 않도록 CanvasStage 와 분리했다.
  */
 interface CanvasSaveStatusProps {
@@ -42,14 +42,17 @@ export function CanvasSaveStatus({ canvasId, permissionNotice }: CanvasSaveStatu
     )
   }
 
-  return (
-    <div className={styles.status} role="status" data-testid="save-status">
-      {STATUS_LABEL[status]}
-      {status === 'failed' && (
+  if (status === 'failed') {
+    return (
+      <div className={styles.banner} role="alert" data-testid="save-status" data-status={status}>
+        저장하지 못했어요. 이 창을 닫으면 저장하지 않은 변경이 사라져요.
         <button type="button" className={styles.action} onClick={retry}>
           다시 시도
         </button>
-      )}
-    </div>
-  )
+      </div>
+    )
+  }
+
+  // 저장됨·저장 중은 화면에 그리지 않는다. 상태는 data-status 로만 남겨 E2E 가 저장 완료를 기다린다
+  return <div hidden data-testid="save-status" data-status={status} />
 }
