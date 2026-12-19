@@ -15,7 +15,10 @@ export const STROKE_COLORS = [
   { label: '흰색', value: '#FFFFFF' },
 ] as const
 
-/** 펜 굵기 2종 (stage px) */
+/**
+ * 펜 굵기 2종. **화면 px** 이다 — 그리는 순간의 배율로 나눠 원고(stage) px 로 저장한다 (`stageStrokeWidth`).
+ * 원고 px 로 고정하면 큰 원고를 축소해 볼 때 선이 실선 한 줄처럼 얇아져서 바꿨다 (12/19 사용자 피드백).
+ */
 export const STROKE_WIDTHS = [
   { label: '얇게', value: 4 },
   { label: '굵게', value: 12 },

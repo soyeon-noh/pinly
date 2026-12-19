@@ -1,11 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { finalizeStroke, simplifyPoints } from './stroke'
+import { finalizeStroke, simplifyPoints, stageStrokeWidth } from './stroke'
 
 const style = { stroke: '#F03E3E', strokeWidth: 4 }
 
 /** 상대 좌표를 x/y 로 되돌린 절대 좌표 */
 const absolute = (element: { x: number; y: number; points: number[] }) =>
   element.points.map((v, i) => (i % 2 === 0 ? v + element.x : v + element.y))
+
+describe('stageStrokeWidth', () => {
+  it('화면 굵기를 배율로 나눠 원고 px 로 바꾼다', () => {
+    // given / when / then
+    expect(stageStrokeWidth(4, 1)).toBe(4)
+    expect(stageStrokeWidth(4, 0.4)).toBe(10)
+    expect(stageStrokeWidth(12, 2)).toBe(6)
+  })
+
+  it('소수 둘째 자리까지 반올림한다', () => {
+    // given / when / then
+    expect(stageStrokeWidth(4, 0.3)).toBe(13.33)
+  })
+
+  it('배율이 0 이하이거나 숫자가 아니면 화면 굵기를 그대로 쓴다', () => {
+    // given / when / then
+    expect(stageStrokeWidth(4, 0)).toBe(4)
+    expect(stageStrokeWidth(4, Number.NaN)).toBe(4)
+  })
+})
 
 describe('simplifyPoints', () => {
   it('직선 위의 점은 양 끝만 남긴다', () => {
