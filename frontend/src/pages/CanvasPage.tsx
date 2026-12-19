@@ -29,7 +29,7 @@ import {
   usePinsQuery,
   usePinUiStore,
 } from '../features/comment'
-import { canEditLog, FeedbackLogPanel, useProjectLogsQuery, type LogViewer } from '../features/feedback'
+import { canEditLog, FeedbackLogPanel, STATUS_MENU_EDGE_ATTR, useProjectLogsQuery, type LogViewer } from '../features/feedback'
 import { ProjectTitle, ShareButton, useCurrentUserQuery, useProjectsQuery } from '../features/project'
 import { NotFoundError } from '../shared/api'
 import { IconButton } from '../shared/ui/IconButton'
@@ -125,6 +125,8 @@ export function CanvasPage() {
       <aside
         className={panelCollapsed ? `${styles.leftPanel} ${styles.collapsed}` : styles.leftPanel}
         aria-label="프로젝트 패널"
+        // 라운드 상태 메뉴를 이 패널 바로 바깥에 띄운다 (Figma 566:1755)
+        {...{ [STATUS_MENU_EDGE_ATTR]: '' }}
       >
         <div className={styles.row}>
           {!panelCollapsed && (

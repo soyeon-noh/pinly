@@ -71,6 +71,24 @@ test('상태 칩으로 상태를 지정·해제하고 새로고침해도 남는�
   await expect(panel(page).getByRole('button', { name: '수정 대기' })).toHaveCount(0)
 })
 
+test('상태 메뉴는 시안처럼 왼쪽 패널 바로 바깥, 그 행 높이에 뜬다 (Figma 566:1755)', async ({ page }) => {
+  // given
+  const projectPanel = page.getByRole('complementary', { name: '프로젝트 패널' })
+  const targetRow = panel(page).getByRole('listitem').filter({ hasText: '260722 라운드 2' }).last()
+
+  // when
+  await targetRow.getByRole('button', { name: '검토 대기' }).click()
+
+  // then — 패널 오른쪽 끝 + 6px, 행 위쪽 + 1px
+  const menu = page.getByRole('menu', { name: '상태 변경하기' })
+  await expect(menu).toBeVisible()
+  const panelBox = (await projectPanel.boundingBox())!
+  const rowBox = (await targetRow.boundingBox())!
+  const menuBox = (await menu.boundingBox())!
+  expect(menuBox.x).toBeCloseTo(panelBox.x + panelBox.width + 6, 0)
+  expect(menuBox.y).toBeCloseTo(rowBox.y + 1, 0)
+})
+
 test('상태 메뉴는 Esc 와 바깥 클릭으로 닫힌다', async ({ page }) => {
   // given
   const chip = panel(page).getByRole('button', { name: '컨펌 완료' })
