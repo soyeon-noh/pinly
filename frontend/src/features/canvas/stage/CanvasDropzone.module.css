@@ -29,8 +29,8 @@
 
 .box:hover:not(:disabled),
 .box:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--dropzone-hover);
+  color: var(--dropzone-hover);
   outline: none;
 }
 
