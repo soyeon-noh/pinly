@@ -373,6 +373,59 @@ test('원고를 올리고 핀을 찍은 뒤 ⌘Z 를 눌러도 원고와 핀이 
   await expect(pin).toBeVisible()
 })
 
+test('핀이 없을 때의 툴바 위 안내는 핀 툴일 때만 보인다', async ({ page }) => {
+  // given — 원고를 올리면 핀 툴이 된다
+  await uploadFromDropzone(page, await png(page, 600, 400))
+  const guide = page.getByText('원하는 곳을 클릭해 핀을 남겨 보세요', { exact: true })
+
+  // then
+  await expect(guide).toBeVisible()
+
+  // when / then — 선택·손·그리기 툴에서는 숨긴다
+  for (const key of ['v', 'h', 'd']) {
+    await page.keyboard.press(key)
+    await expect(guide).toHaveCount(0)
+  }
+
+  // when / then — 핀 툴로 돌아오면 다시 보인다
+  await page.keyboard.press('p')
+  await expect(guide).toBeVisible()
+})
+
+test('핀 안내가 떠 있어도 툴바 툴팁이 안내에 가려지지 않는다', async ({ page }) => {
+  // given — 핀 툴이라 안내가 보인다
+  await uploadFromDropzone(page, await png(page, 600, 400))
+  await expect(page.getByText('원하는 곳을 클릭해 핀을 남겨 보세요', { exact: true })).toBeVisible()
+  const toolbar = page.getByRole('toolbar', { name: '캔버스 툴' })
+
+  // 안내 글자 자리를 눌러도 핀이 찍힌다 (안내가 클릭을 가로채지 않는다)
+  const guideBox = (await page.getByText('원하는 곳을 클릭해 핀을 남겨 보세요', { exact: true }).boundingBox())!
+  expect(
+    await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.tagName,
+      [guideBox.x + guideBox.width / 2, guideBox.y + guideBox.height / 2],
+    ),
+  ).toBe('CANVAS')
+
+  for (const name of ['핀', '선택', '손', '그리기', '이미지']) {
+    // when
+    await toolbar.getByRole('button', { name, exact: true }).hover()
+    const tooltip = toolbar.getByRole('tooltip').filter({ hasText: name })
+    await expect(tooltip).toBeVisible()
+
+    // then — 툴팁 가운데와 네 귀퉁이에서 맨 위에 그려진 것이 툴팁이다
+    // (툴팁·안내는 pointer-events: none 이라 elementFromPoint 에 안 잡히므로 잴 때만 켠다)
+    const onTop = await tooltip.evaluate((element) => {
+      const guide = [...document.querySelectorAll('p')].find((p) => p.textContent === '원하는 곳을 클릭해 핀을 남겨 보세요')
+      for (const target of [element, guide]) if (target) (target as HTMLElement).style.pointerEvents = 'auto'
+      const r = element.getBoundingClientRect()
+      const points = [[0.5, 0.5], [0.1, 0.2], [0.9, 0.2], [0.1, 0.8], [0.9, 0.8]]
+      return points.every(([fx, fy]) => element.contains(document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)))
+    })
+    expect(onTop, `${name} 툴팁`).toBe(true)
+  }
+})
+
 test('카드 썸네일에 최신 행의 원고가 보이고, 새 라운드는 빈 캔버스로 시작한다', async ({ page }) => {
   // given
   await uploadFromDropzone(page, await png(page, 900, 1200))

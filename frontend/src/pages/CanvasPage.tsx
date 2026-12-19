@@ -198,7 +198,10 @@ export function CanvasPage() {
             {upload.drag && hasArtwork && <DropHint drag={upload.drag} />}
             {/* 툴바 위에 뜨는 것들: 토스트, 업로드 팝업, 펜 설정 (아래에서 위로) */}
             <div className={styles.aboveToolbar}>
-              {canPin && pins.data?.length === 0 && !upload.drag && <PinGuide />}
+              {/* 핀 툴일 때만 — 선택·손·그리기 툴에서 "클릭해 핀을 남겨 보세요"는 맞지 않는다 (12/20 사용자 결정) */}
+              {canPin && activeToolId === 'comment' && !spaceHeld && pins.data?.length === 0 && !upload.drag && (
+                <PinGuide />
+              )}
               {upload.popup.open && canEditArtwork && (
                 <ImageUploadPopover
                   onFiles={upload.popup.uploadFiles}
