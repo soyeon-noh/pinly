@@ -5,8 +5,12 @@ import { addImageToDocument, isRemovable, type UploadedImage } from './images'
 import { isEditableDocument } from './serialize'
 import type { CanvasDocument, CanvasElement } from './types'
 
-/** 되돌리기 칸 수 (PRD CV-04: 최대 10번) */
-export const MAX_HISTORY = 10
+/**
+ * 되돌리기 칸 수. PRD CV-04 는 "최대 10번 (개발자와 상의)" 이었는데, 웹툰 교정은 선이 많아 10번이
+ * 모자라 50번으로 늘렸다 (12/20 사용자 결정, Photoshop 기본값과 같다). 스냅샷은 바뀌지 않은 요소를
+ * 공유해서 선 3000개·300칸이어도 몇 MB 수준이고, 기록은 브라우저 메모리에만 있어 저장·서버 부하가 없다
+ */
+export const MAX_HISTORY = 50
 
 /**
  * 편집 중인 캔버스 문서와 되돌리기 기록.
