@@ -196,7 +196,7 @@ describe('documentStore', () => {
     expect(store().addImage(image, { x: 0, y: 0 })).toBeNull()
   })
 
-  it('첫 이미지는 아트보드 크기까지 한 칸으로 기록되고, 되돌리면 빈 캔버스로 돌아간다', () => {
+  it('원고(첫 이미지)를 올리면 아트보드가 원고 크기가 되고, 되돌리기 기록이 새로 시작돼 되돌려도 빠지지 않는다', () => {
     // given
     store().load(createEmptyDocument())
 
@@ -206,13 +206,49 @@ describe('documentStore', () => {
     // then
     expect(store().document!.stage).toMatchObject({ width: 800, height: 1200 })
     expect(selectHasArtwork(store())).toBe(true)
+    expect(store().past).toHaveLength(0)
 
     // when
     store().undo()
 
     // then
-    expect(store().document!.stage).toMatchObject({ width: 1920, height: 1080 })
-    expect(selectHasArtwork(store())).toBe(false)
+    expect(store().document!.stage).toMatchObject({ width: 800, height: 1200 })
+    expect(selectHasArtwork(store())).toBe(true)
+  })
+
+  it('원고 다음에 넣은 참고 이미지는 되돌리기 한 칸이다', () => {
+    // given
+    store().load(createEmptyDocument())
+    store().addImage({ s3Key: 'manuscript', naturalWidth: 800, naturalHeight: 1200 }, { x: 0, y: 0 })
+
+    // when
+    store().addImage({ s3Key: 'reference', naturalWidth: 200, naturalHeight: 200 }, { x: 400, y: 600 })
+    store().undo()
+
+    // then — 참고 이미지만 빠지고 원고는 남는다
+    expect(store().document!.elements).toHaveLength(1)
+    expect(store().document!.stage).toMatchObject({ width: 800, height: 1200 })
+  })
+
+  it('원고를 지운 뒤에는 되돌려 다시 살릴 수 있고, 새 원고를 올리면 기록이 다시 시작된다', () => {
+    // given
+    store().load(createEmptyDocument())
+    const id = store().addImage({ s3Key: 'manuscript', naturalWidth: 800, naturalHeight: 1200 }, { x: 0, y: 0 })!
+
+    // when
+    store().removeElement(id)
+    store().undo()
+
+    // then
+    expect(selectHasArtwork(store())).toBe(true)
+
+    // when
+    store().removeElement(id)
+    store().addImage({ s3Key: 'new', naturalWidth: 600, naturalHeight: 900 }, { x: 0, y: 0 })
+
+    // then
+    expect(store().past).toHaveLength(0)
+    expect(store().future).toHaveLength(0)
   })
 
   it('여러 요소를 한 번에 고치거나 지우면 되돌리기 한 칸이다', () => {
