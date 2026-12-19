@@ -42,10 +42,17 @@ export const findArtwork = (document: CanvasDocument) =>
 /**
  * 옮기거나 크기를 바꿀 수 있는 요소인지.
  * 원고는 (0, 0)·배율 1 에 고정한다 — 핀 좌표가 원고 픽셀 좌표라서 원고가 움직이면 핀이 엉뚱한 곳을 가리킨다.
- * 원고도 선택해 지울 수는 있다 (수정본 교체)
+ * 원고는 지울 수도 없다 (`isRemovable`)
  */
 export const isTransformable = (document: CanvasDocument, element: CanvasElement) =>
   !element.locked && element.id !== findArtwork(document)?.id
+
+/**
+ * 지울 수 있는 요소인지. 원고(아트워크)는 지우지 않는다 (PRD: "아트워크 삭제는 없다. 라운드 전체 삭제는
+ * 좌측 패널의 피드백 삭제로 한다", 12/20 사용자 결정). 원고를 지우면 그 위의 핀이 가리킬 곳이 사라진다
+ */
+export const isRemovable = (document: CanvasDocument, element: CanvasElement) =>
+  element.id !== findArtwork(document)?.id
 
 /**
  * 이미지를 문서에 넣는다 (계획 §3-7).

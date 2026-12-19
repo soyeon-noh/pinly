@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Point } from '../../../shared/lib/geometry'
 import { newElementId } from './elementFactory'
-import { addImageToDocument, type UploadedImage } from './images'
+import { addImageToDocument, isRemovable, type UploadedImage } from './images'
 import { isEditableDocument } from './serialize'
 import type { CanvasDocument, CanvasElement } from './types'
 
@@ -107,7 +107,7 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
       const added = get().document !== before
       // 원고(첫 이미지)는 되돌리기 기록을 새로 시작한다 — 파일을 연 것처럼. 핀은 되돌리기 기록에 없어
       // 원고를 올리고 핀만 찍은 뒤 ⌘Z 를 누르면 원고가 빠지고 아트보드가 빈 캔버스 크기로 돌아가
-      // 핀까지 모두 사라진 것처럼 보였다(12/20 피드백). 원고는 선택해 Delete 로만 뺀다
+      // 핀까지 모두 사라진 것처럼 보였다(12/20 피드백). 원고는 지울 수도 없다 (isRemovable)
       if (added && isManuscript) set({ past: [], future: [] })
       return added ? id : null
     },
@@ -130,20 +130,17 @@ export const useDocumentStore = create<DocumentState>()((set, get) => {
         )
       }),
 
+    // 원고는 지우지 않는다 (isRemovable). 원고만 고르면 아무 일도 없다
     removeElements: (ids) =>
-      commit((elements) => {
+      commitDocument((document) => {
         const removed = new Set(ids)
-        return elements.some((element) => removed.has(element.id))
-          ? elements.filter((element) => !removed.has(element.id))
-          : elements
+        const doomed = (element: CanvasElement) => removed.has(element.id) && isRemovable(document, element)
+        return document.elements.some(doomed)
+          ? { ...document, elements: document.elements.filter((element) => !doomed(element)) }
+          : document
       }),
 
-    removeElement: (id) =>
-      commit((elements) =>
-        elements.some((element) => element.id === id)
-          ? elements.filter((element) => element.id !== id)
-          : elements,
-      ),
+    removeElement: (id) => get().removeElements([id]),
 
     reorder: (id, position) =>
       commit((elements) => {

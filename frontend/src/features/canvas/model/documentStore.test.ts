@@ -230,25 +230,26 @@ describe('documentStore', () => {
     expect(store().document!.stage).toMatchObject({ width: 800, height: 1200 })
   })
 
-  it('원고를 지운 뒤에는 되돌려 다시 살릴 수 있고, 새 원고를 올리면 기록이 다시 시작된다', () => {
+  it('원고는 지울 수 없다 — 원고만 지우면 아무 일도 없고, 함께 고른 참고 이미지만 지워진다', () => {
     // given
     store().load(createEmptyDocument())
-    const id = store().addImage({ s3Key: 'manuscript', naturalWidth: 800, naturalHeight: 1200 }, { x: 0, y: 0 })!
+    const artwork = store().addImage({ s3Key: 'manuscript', naturalWidth: 800, naturalHeight: 1200 }, { x: 0, y: 0 })!
+    const reference = store().addImage({ s3Key: 'reference', naturalWidth: 200, naturalHeight: 200 }, { x: 400, y: 600 })!
+    const before = store().document
 
     // when
-    store().removeElement(id)
-    store().undo()
+    store().removeElement(artwork)
+
+    // then — 문서도 기록도 그대로
+    expect(store().document).toBe(before)
+    expect(store().past).toHaveLength(1)
+
+    // when
+    store().removeElements([artwork, reference])
 
     // then
+    expect(store().document!.elements.map((element) => element.id)).toEqual([artwork])
     expect(selectHasArtwork(store())).toBe(true)
-
-    // when
-    store().removeElement(id)
-    store().addImage({ s3Key: 'new', naturalWidth: 600, naturalHeight: 900 }, { x: 0, y: 0 })
-
-    // then
-    expect(store().past).toHaveLength(0)
-    expect(store().future).toHaveLength(0)
   })
 
   it('여러 요소를 한 번에 고치거나 지우면 되돌리기 한 칸이다', () => {

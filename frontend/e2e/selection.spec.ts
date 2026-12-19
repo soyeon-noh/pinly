@@ -125,7 +125,7 @@ test.beforeEach(async ({ page }) => {
   await page.keyboard.press('v')
 })
 
-test('이미지를 눌러 선택하고 Delete 로 지운 뒤 다시 올리면 새 원고가 된다 (교체)', async ({ page }) => {
+test('원고는 선택해 Delete 를 눌러도 지워지지 않고, 이유를 토스트로 알린다 (PRD: 아트워크 삭제는 없다)', async ({ page }) => {
   // when
   const center = await artworkCenter(page)
   await page.mouse.click(center.x, center.y)
@@ -138,14 +138,10 @@ test('이미지를 눌러 선택하고 Delete 로 지운 뒤 다시 올리면 �
   await page.keyboard.press('Delete')
 
   // then
-  await expect(page.getByTestId('canvas-dropzone')).toBeVisible()
-
-  // when
-  await upload(page, 600, 500)
-
-  // then — 새 이미지가 원고가 되어 판 크기를 다시 정한다
-  expect((await doc(page)).stage).toMatchObject({ width: 600, height: 500 })
-  expect(await ofType(page, 'image')).toEqual([expect.objectContaining({ x: 0, y: 0, width: 600 })])
+  await expect(page.getByText('원고는 지울 수 없어요. 라운드를 지우려면 왼쪽 패널에서 피드백을 삭제해 주세요')).toBeVisible()
+  await expect(page.getByTestId('canvas-dropzone')).toHaveCount(0)
+  expect(await ofType(page, 'image')).toEqual([expect.objectContaining({ id: artwork.id })])
+  expect(await selectedIds(page)).toEqual([])
 })
 
 test('원고는 끌어도 움직이지 않고, 선택하면 테두리만 보이고 크기 손잡이가 없다', async ({ page }) => {

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { showToast } from '../../../shared/ui/toastStore'
 import { useDocumentStore } from '../model/documentStore'
+import { findArtwork } from '../model/images'
 import { useSelectionStore } from '../model/selectionStore'
 import { useViewportStore } from '../viewport/viewportStore'
 import { isTypingTarget, resolveShortcut } from './shortcuts'
@@ -67,7 +69,17 @@ export function useCanvasShortcuts(tools: Tool[], enabled: boolean, { onImage }:
         case 'delete': {
           const selection = useSelectionStore.getState()
           if (selection.selectedIds.length === 0) break
-          useDocumentStore.getState().removeElements(selection.selectedIds)
+          const { document, removeElements } = useDocumentStore.getState()
+          const artworkId = document && findArtwork(document)?.id
+          // 원고는 지우지 않는다. 함께 고른 선·참고 이미지만 지우고, 원고를 골랐으면 이유를 알린다
+          removeElements(selection.selectedIds)
+          if (artworkId && selection.selectedIds.includes(artworkId)) {
+            showToast({
+              id: 'artwork-delete',
+              kind: 'info',
+              message: '원고는 지울 수 없어요. 라운드를 지우려면 왼쪽 패널에서 피드백을 삭제해 주세요',
+            })
+          }
           selection.clear()
           break
         }
