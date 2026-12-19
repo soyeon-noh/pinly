@@ -49,3 +49,9 @@ textarea,
 select {
   font: inherit;
 }
+
+/* 검색창의 브라우저 기본 지우기 버튼(✕)은 시안에 없다. Esc 로 지운다 */
+input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}

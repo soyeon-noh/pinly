@@ -79,7 +79,8 @@ export function CommentPanel({ canvasId, pins, hasArtwork, roundName, readOnly, 
             placeholder="검색"
             aria-label="핀 검색"
             value={query}
-            disabled={!pins || pins.length === 0}
+            // 핀이 없어도 막지 않는다. 막힌 입력창은 평소와 똑같이 보여 눌러도 반응 없는 고장처럼 느껴졌다
+            // (12/19 피드백). 핀이 없으면 무엇을 쳐도 "아직 핀이 없어요" 빈 상태가 그대로 보인다
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Escape') setQuery('')
@@ -92,7 +93,7 @@ export function CommentPanel({ canvasId, pins, hasArtwork, roundName, readOnly, 
           icon={filterMenuOpen || filter ? filterActiveIcon : filterIcon}
           aria-haspopup="menu"
           aria-expanded={filterMenuOpen}
-          disabled={!pins || pins.length === 0}
+          // 검색창과 같은 이유로 막지 않는다. 핀이 없으면 어떤 필터든 "아직 핀이 없어요"가 보인다
           onClick={() => setFilterMenuOpen((open) => !open)}
         />
       </div>
