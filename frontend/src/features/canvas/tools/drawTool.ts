@@ -1,6 +1,7 @@
 import Konva from 'konva'
 import { useDocumentStore } from '../model/documentStore'
-import { finalizeStroke, stageStrokeWidth, STROKE_SHAPE } from '../model/stroke'
+import { DEFAULT_STAGE } from '../model/types'
+import { finalizeStroke, manuscriptStrokeWidth, STROKE_SHAPE } from '../model/stroke'
 import { useDrawStyleStore } from './drawStyleStore'
 import type { Tool } from './types'
 
@@ -34,9 +35,10 @@ export function createDrawTool(): Tool {
     onPointerDown(event, { stage }) {
       const layer = stage.findOne<Konva.Layer>('.draft-layer')
       if (!layer) return
-      // 굵기는 화면 px 로 고른다. 지금 배율로 나눠 원고 px 로 저장해, 축소해 봐도 고른 굵기로 보이게 한다
+      // 굵기는 원고 폭에 비례한다. 확대 배율과는 상관없어 같은 원고의 선은 늘 같은 굵기다
       const { color, width } = useDrawStyleStore.getState()
-      style = { stroke: color, strokeWidth: stageStrokeWidth(width, stage.scaleX()) }
+      const manuscriptWidth = useDocumentStore.getState().document?.stage.width ?? DEFAULT_STAGE.width
+      style = { stroke: color, strokeWidth: manuscriptStrokeWidth(width, manuscriptWidth) }
       points = [event.stage.x, event.stage.y]
       line = new Konva.Line({
         ...style,
